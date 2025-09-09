@@ -1,80 +1,272 @@
-import { Image } from "expo-image";
-import { Platform, StyleSheet } from "react-native";
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { useCookingStore } from '@/store/cookingStore';
+import CameraViewComponent from '@/components/CameraView';
+import { ThemedText } from '@/components/ThemedText';
+import { ThemedView } from '@/components/ThemedView';
 
-import { HelloWave } from "@/components/HelloWave";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
+export default function CookScreen() {
+  const { 
+    currentRecipe, 
+    recipeStage, 
+    showCamera, 
+    isProcessingImage,
+    showCameraView, 
+    hideCameraView,
+    setProcessingError 
+  } = useCookingStore();
 
-export default function HomeScreen() {
+  const handlePhotoTaken = async (uri: string) => {
+    try {
+      console.log('Photo taken:', uri);
+      hideCameraView();
+      
+      // TODO: Process the image with Gemini API
+      // For now, show a placeholder message
+      Alert.alert(
+        'Photo Captured!', 
+        'Recipe processing will be implemented next. Photo saved at: ' + uri
+      );
+      
+    } catch (error) {
+      console.error('Error processing photo:', error);
+      setProcessingError('Failed to process recipe image. Please try again.');
+      Alert.alert('Error', 'Failed to process the recipe image. Please try again.');
+    }
+  };
+
+  const handleStartCooking = () => {
+    showCameraView();
+  };
+
+  const handlePickSampleRecipe = () => {
+    Alert.alert(
+      'Sample Recipes', 
+      'Sample recipes feature will be added in the next iteration!'
+    );
+  };
+
+  if (showCamera) {
+    return (
+      <CameraViewComponent 
+        onPhotoTaken={handlePhotoTaken}
+        onClose={hideCameraView}
+      />
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: "#A1CEDC", dark: "#1D3D47" }}
-      headerImage={
-        <Image
-          source={require("@/assets/images/partial-react-logo.png")}
-          style={styles.reactLogo}
-        />
-      }
-    >
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Replit + Expo</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit{" "}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText>{" "}
-          to see changes. Press{" "}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: "cmd + d",
-              android: "cmd + m",
-              web: "F12",
-            })}
-          </ThemedText>{" "}
-          to open developer tools.
+    <ThemedView style={styles.container}>
+      <StatusBar style="auto" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <ThemedText type="title" style={styles.title}>CookAlong</ThemedText>
+        <ThemedText style={styles.subtitle}>
+          Your AI cooking companion
         </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">
-            npm run reset-project
-          </ThemedText>{" "}
-          to get a fresh <ThemedText type="defaultSemiBold">app</ThemedText>{" "}
-          directory. This will move the current{" "}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{" "}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      </View>
+
+      {/* Current Recipe Status */}
+      {currentRecipe && (
+        <View style={styles.currentRecipeCard}>
+          <ThemedText type="subtitle">Current Recipe</ThemedText>
+          <ThemedText style={styles.recipeName}>{currentRecipe.title}</ThemedText>
+          <ThemedText style={styles.recipeStage}>Stage: {recipeStage}</ThemedText>
+        </View>
+      )}
+
+      {/* Main Action Area */}
+      <View style={styles.mainContent}>
+        {!currentRecipe ? (
+          <>
+            <View style={styles.welcomeSection}>
+              <Ionicons name="camera" size={80} color="#007AFF" style={styles.cameraIcon} />
+              <ThemedText type="subtitle" style={styles.welcomeTitle}>
+                Ready to Cook?
+              </ThemedText>
+              <ThemedText style={styles.welcomeText}>
+                Take a photo of your recipe and I'll guide you through every step with voice instructions.
+              </ThemedText>
+            </View>
+
+            <View style={styles.actionButtons}>
+              <TouchableOpacity 
+                style={[styles.primaryButton, isProcessingImage && styles.disabledButton]} 
+                onPress={handleStartCooking}
+                disabled={isProcessingImage}
+              >
+                <Ionicons name="camera" size={24} color="white" style={styles.buttonIcon} />
+                <Text style={styles.primaryButtonText}>
+                  {isProcessingImage ? 'Processing...' : 'Capture Recipe'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.secondaryButton} onPress={handlePickSampleRecipe}>
+                <Ionicons name="book" size={24} color="#007AFF" style={styles.buttonIcon} />
+                <Text style={styles.secondaryButtonText}>Try Sample Recipe</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.features}>
+              <ThemedText style={styles.featuresTitle}>What CookAlong does:</ThemedText>
+              <View style={styles.featureItem}>
+                <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                <ThemedText style={styles.featureText}>Reads recipes from photos</ThemedText>
+              </View>
+              <View style={styles.featureItem}>
+                <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                <ThemedText style={styles.featureText}>Guides you step-by-step with voice</ThemedText>
+              </View>
+              <View style={styles.featureItem}>
+                <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                <ThemedText style={styles.featureText}>Answers cooking questions</ThemedText>
+              </View>
+              <View style={styles.featureItem}>
+                <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                <ThemedText style={styles.featureText}>Manages timers automatically</ThemedText>
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={styles.continueSection}>
+            <ThemedText type="subtitle">Continue Cooking</ThemedText>
+            <TouchableOpacity style={styles.primaryButton}>
+              <Ionicons name="play" size={24} color="white" style={styles.buttonIcon} />
+              <Text style={styles.primaryButtonText}>Resume Recipe</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
+  container: {
+    flex: 1,
+  },
+  header: {
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    paddingBottom: 30,
+    paddingHorizontal: 20,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#007AFF',
+  },
+  subtitle: {
+    fontSize: 16,
+    marginTop: 8,
+    opacity: 0.7,
+  },
+  currentRecipeCard: {
+    margin: 20,
+    padding: 20,
+    backgroundColor: '#F2F2F7',
+    borderRadius: 12,
+  },
+  recipeName: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  recipeStage: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 4,
+    textTransform: 'capitalize',
+  },
+  mainContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  welcomeSection: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  cameraIcon: {
+    marginBottom: 20,
+  },
+  welcomeTitle: {
+    fontSize: 24,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  welcomeText: {
+    fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 24,
+    opacity: 0.7,
+    paddingHorizontal: 20,
+  },
+  actionButtons: {
+    gap: 16,
+    marginBottom: 40,
+  },
+  primaryButton: {
+    backgroundColor: '#007AFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: 12,
     gap: 8,
   },
-  stepContainer: {
+  disabledButton: {
+    backgroundColor: '#999',
+  },
+  primaryButtonText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  secondaryButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#007AFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 12,
     gap: 8,
+  },
+  secondaryButtonText: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buttonIcon: {
+    marginRight: 4,
+  },
+  features: {
+    gap: 12,
+  },
+  featuresTitle: {
+    fontSize: 18,
+    fontWeight: '600',
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: "absolute",
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  featureText: {
+    fontSize: 16,
+    flex: 1,
+  },
+  continueSection: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    gap: 20,
   },
 });
