@@ -4,7 +4,40 @@ import Constants from 'expo-constants';
 
 // Access environment variables properly in Expo  
 const isDevelopment = true; // For now, always use dev environment
-const API_KEY = process.env.GEMINI_DEV_API_KEY || Constants.expoConfig?.extra?.GEMINI_DEV_API_KEY;
+
+// Try multiple methods to access the API key
+const getApiKey = () => {
+  // Method 1: Expo public environment variable (recommended)
+  if (process.env.EXPO_PUBLIC_GEMINI_DEV_API_KEY) {
+    console.log('✅ Found Gemini API key via EXPO_PUBLIC environment variable');
+    return process.env.EXPO_PUBLIC_GEMINI_DEV_API_KEY;
+  }
+  
+  // Method 2: Direct environment access
+  if (process.env.GEMINI_DEV_API_KEY) {
+    console.log('✅ Found Gemini API key via direct environment access');
+    return process.env.GEMINI_DEV_API_KEY;
+  }
+  
+  // Method 3: Expo Constants
+  if (Constants.expoConfig?.extra?.GEMINI_DEV_API_KEY) {
+    console.log('✅ Found Gemini API key via Expo Constants');
+    return Constants.expoConfig.extra.GEMINI_DEV_API_KEY;
+  }
+  
+  // Method 4: Check if it's available in manifest
+  if (Constants.manifest?.extra?.GEMINI_DEV_API_KEY) {
+    console.log('✅ Found Gemini API key via Expo Manifest');
+    return Constants.manifest.extra.GEMINI_DEV_API_KEY;
+  }
+  
+  // Method 5: Log available environment variables for debugging
+  console.log('🔍 Available environment variables:', Object.keys(process.env).filter(key => key.includes('GEMINI')));
+  console.warn('❌ Gemini API key not found in environment. Please check your environment variables.');
+  return null;
+};
+
+const API_KEY = getApiKey();
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
 
