@@ -6,6 +6,7 @@ import { useCookingStore } from '@/store/cookingStore';
 import CameraViewComponent from '@/components/CameraView';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import GeminiService from '@/services/geminiService';
 
 export default function CookScreen() {
   const { 
@@ -15,25 +16,84 @@ export default function CookScreen() {
     isProcessingImage,
     showCameraView, 
     hideCameraView,
-    setProcessingError 
+    setProcessingImage,
+    setProcessingError,
+    setRecipe
   } = useCookingStore();
 
   const handlePhotoTaken = async (uri: string) => {
     try {
       console.log('Photo taken:', uri);
       hideCameraView();
+      setProcessingImage(true);
       
-      // TODO: Process the image with Gemini API
-      // For now, show a placeholder message
+      // Process the image with Gemini API
+      const analysis = await GeminiService.extractRecipeFromImage(uri);
+      
+      if (!analysis.isRecipe) {
+        Alert.alert(
+          'Not a Recipe', 
+          'This doesn\'t appear to be a recipe image. Please take a photo of a recipe with clear text instructions.'
+        );
+        setProcessingError('Image does not contain a recipe');
+        return;
+      }
+
+      if (analysis.confidence < 0.5) {
+        Alert.alert(
+          'Poor Quality Image', 
+          'The recipe image quality is too low to process reliably. Please try again with better lighting and focus.'
+        );
+        setProcessingError('Image quality too low for processing');
+        return;
+      }
+
+      // Convert analysis to our recipe format
+      const recipe = {
+        id: `recipe_${Date.now()}`,
+        title: analysis.title,
+        originalText: `Processed from image on ${new Date().toLocaleDateString()}`,
+        processedSteps: analysis.steps.map((step, index) => ({
+          id: `step_${index}`,
+          instruction: step.instruction,
+          subActions: [step.instruction], // For now, treat each instruction as a single action
+          estimatedTime: step.estimatedTime,
+          hasTimer: step.hasTimer,
+          timerDuration: step.timerDuration,
+          safetyWarnings: step.safetyWarnings,
+        })),
+        ingredients: analysis.ingredients.map(ing => ({
+          name: ing.name,
+          amount: ing.amount,
+          unit: ing.unit,
+          physicalState: 'raw' as const,
+        })),
+        totalTime: analysis.totalTime,
+        difficulty: analysis.difficulty,
+        servings: analysis.servings,
+      };
+
+      // Save the recipe to store
+      setRecipe(recipe);
+      
       Alert.alert(
-        'Photo Captured!', 
-        'Recipe processing will be implemented next. Photo saved at: ' + uri
+        'Recipe Processed!', 
+        `"${analysis.title}" is ready. Confidence: ${Math.round(analysis.confidence * 100)}%\n\nFound ${analysis.ingredients.length} ingredients and ${analysis.steps.length} steps.`,
+        [
+          { text: 'Review Recipe', onPress: () => console.log('Navigate to recipe review') },
+          { text: 'Start Cooking', onPress: () => console.log('Start cooking mode') }
+        ]
       );
       
     } catch (error) {
       console.error('Error processing photo:', error);
       setProcessingError('Failed to process recipe image. Please try again.');
-      Alert.alert('Error', 'Failed to process the recipe image. Please try again.');
+      Alert.alert(
+        'Processing Error', 
+        'Failed to process the recipe image. Please check your internet connection and try again.'
+      );
+    } finally {
+      setProcessingImage(false);
     }
   };
 
