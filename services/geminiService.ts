@@ -1,10 +1,10 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system';
+import Constants from 'expo-constants';
 
-const isDevelopment = __DEV__;
-const API_KEY = isDevelopment 
-  ? process.env.GEMINI_DEV_API_KEY 
-  : process.env.GEMINI_PROD_API_KEY;
+// Access environment variables properly in Expo  
+const isDevelopment = true; // For now, always use dev environment
+const API_KEY = process.env.GEMINI_DEV_API_KEY || Constants.expoConfig?.extra?.GEMINI_DEV_API_KEY;
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
 

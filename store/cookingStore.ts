@@ -1,6 +1,4 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Timer interface for multiple simultaneous timers
 interface Timer {
@@ -129,9 +127,7 @@ interface CookingState {
   clearSession: () => void;
 }
 
-export const useCookingStore = create<CookingState>()(
-  persist(
-    (set, get) => ({
+export const useCookingStore = create<CookingState>((set, get) => ({
       // Initial state
       recipeStage: 'idle',
       currentStepIndex: 0,
@@ -277,13 +273,13 @@ export const useCookingStore = create<CookingState>()(
       setProcessingImage: (processing) => set({ isProcessingImage: processing }),
       setProcessingError: (error) => set({ lastProcessingError: error }),
 
-      // Session management
+      // Session management (simplified - no persistence for now)
       saveSession: () => {
-        // This is handled automatically by the persist middleware
+        console.log('Session save requested');
       },
       
       loadSession: () => {
-        // This is handled automatically by the persist middleware
+        console.log('Session load requested');
       },
       
       clearSession: () => set({
@@ -301,21 +297,4 @@ export const useCookingStore = create<CookingState>()(
         isProcessingImage: false,
         lastProcessingError: undefined,
       }),
-    }),
-    {
-      name: 'cookalong-storage',
-      storage: createJSONStorage(() => AsyncStorage),
-      // Only persist essential data, not UI state
-      partialize: (state) => ({
-        currentRecipe: state.currentRecipe,
-        recipeStage: state.recipeStage,
-        currentStepIndex: state.currentStepIndex,
-        currentSubActionIndex: state.currentSubActionIndex,
-        completedSteps: state.completedSteps,
-        conditionalBranches: state.conditionalBranches,
-        timers: state.timers,
-        activeTimerCount: state.activeTimerCount,
-      }),
-    }
-  )
-);
+    }));

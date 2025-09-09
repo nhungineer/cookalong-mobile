@@ -34,6 +34,10 @@
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
+    "extra": {
+      "GEMINI_DEV_API_KEY": "$(GEMINI_DEV_API_KEY)",
+      "GEMINI_PROD_API_KEY": "$(GEMINI_PROD_API_KEY)"
+    },
     "plugins": [
       "expo-router",
       "expo-camera",
