@@ -1,0 +1,96 @@
+### **Voice Interaction & Session Management**
+
+**Wake/pause commands**
+
+- User can pause the app by saying phrase containing ‘Wait’, ‘Pause’ or ‘Stop’, or explicitly press a stop button on screen
+- User can wake the app back to the last step by saying phrase containing ‘Next’ or explicitly press a continue button on screen
+- After interruption, user needs to say ‘Resume ‘to return to recipe
+
+**Context retention across interruptions** 
+
+When the user interrupts, the system needs to retain the following 
+
+- The recipe level (which recipe, what stage)
+- Step level (which instruction)
+- Action level (which sub-action within the instruction)
+- Any conditional branches taken from the sub-action (eg user chosen to reheat the pan for the chocolate mixture)
+- Physical ingredient state (what’s in the pan: chocolate and melted butter)
+- Timer status (how long has it been since the last step)
+
+**Safety response framework**
+
+- Always prioritise critical safety beyond all else (fire or smoke, cuts or bleeding, burn injuries, electrical issues, etc). During an emergency:
+    - Stop all instructions
+    - Calmly acknowledge the emergency issue
+    - Provide concise, step by step first aid or hazard management
+        - fire emergency: turn off the stove, gas or power source, use fire extinguisher if available, evacuate if needed, do not use water over oil/grease or electrical fires.
+        - cuts or bleeding: basic wound care, burn response and prompt user to contact to medical professional if it’s severe
+    - Ask for more clarification if needed
+    - Prompt user to escalate to emergency service (if the situation gets worse, hang up and dial 000 immediately)
+    - Remind them to turn off stove, oven, power or any cooking in progress to minimise further risks
+    - Pause all recipe instructions unless user explicitly asks for it
+    - Ignore timer going off for emergency safety situation
+
+**Other interruption response framework**
+
+- For other cases of user interruptions (technique questions, ingredient substitutions, conversion questions, cooking advice)
+    - Acknowledge the issue
+    - Ask for any clarification question (what else you need to know to help user solve the problem effectively)
+    - If user asks for conversion (of weight, temperature etc), use tool calling to work out the maths, do not answer by guessing
+    - For cooking technique clarification, describe the technique but offer users option to do a web search for a video or image for visual confirmation
+    - Check answers for confidence level (based on training data, context, reasoning)
+        - high confidence (eg clear, well established ingredient substitution, or techniques well known in training data) → provide recommendation with summary of reasoning
+        - medium confidence (eg similar function ingredient but different ratio, some nuances like butter vs oil)→ explain trade-offs with clear reasoning, let user decide, provide maximum of 3 choices to avoid overwhelm
+        - low confidence (no knowledge, have not seen patterns in training data)→ admit limitations, suggest pausing recipe or viable alternatives
+    - Unless the exchange results in a decision to discontinue, ask users whether they want to resume the recipe: ‘Would you like to continue where we left off? {Briefly summarise where the user were up to before interruption) Just say ‘Resume recipe’ when you’re ready’
+    - If timer goes off during the interruption, inform the user of the timer, and ask if they want to continue the discussion or resume the recipe
+
+**Error recovery protocols**
+
+**Step 1: Interruption categories & response framework**
+
+- Think about confidence level, knowledge gaps, ambiguity handling
+
+| Category | Example user input | Response framework |
+| --- | --- | --- |
+| Emergency/Critical safety stop | Wait - the pan is on fire!
+Ouch, I cut myself! | Acknowledge the emergency issue
+Provide concise, step by step first aid or hazard management
+Ask for more clarification if needed
+Prompt user to escalate to emergency service
+Pause all recipe instructions unless user explicitly asks for it |
+| Issues to troubleshoot | Help! I did X but the mixture still has clump, what should I do next? | Acknowledge the problem
+Ask for clarification question
+Offer options, solutions
+Ask whether they’re ready to proceed or have other questions |
+| Clarification requests | What is julienne? 
+What’s the best way to whip egg white to a soft peak?  | Describe the method in step by step, concise ways
+Offer web search for visual confirmation if user needed OR give them guidance on how to search for visual confirmation or a quick video 
+Ask whether they’re ready to proceed or have other questions about the recipe |
+| Substitution questions | I don’t have caster sugar at home, what can I use instead? or can I use raw sugar? | Acknowledge  the problem
+List alternatives / reliable substitutes (Can AI know this from knowledge base or require web search?)
+Ask user if they have any of those available
+If choosing one, provide any adjustment to the amount or cooking method for the recipe
+Ask whether they’re ready to proceed or have other questions about the recipe |
+| Conversion question | The recipe is for roasting a 1.5kg chicken but mine is 1.2kg, how long should I cook it for? or how much is is half a cup of sugar/ a pound of potatoes or 4 teaspoons of sugar?  | Acknowledge  the problem
+Call tool use to work out the conversion
+Give answer
+Ask whether they’re ready to proceed or have other questions about the recipe |
+| Missed instructions | I didn’t catch that, can you say it again?
+ | Confirm the issue and reassure the user
+Repeat the step  |
+| Not understand | I didn’t understand what you meant | Apologise
+Rephrase the step in a different, simpler way
+Ask user to confirm if they understood or need additional help |
+| Irrelevant questions | Is it going to rain tomorrow?
+or ‘How do I make a salad dressing? - for a cake baking recipe’  | Acknowledge the request but politely decline 
+Ask whether they’re ready to proceed with the recipe |
+
+- Emergency stops ‘Wait, the pan is burning!’ or ‘Shoot I cut myself’
+- Clarification requests ‘How do I julienne carrots?’ How do I sift the flour without a sifter?’
+- Substitution questions ‘I don’t have x, can I use y?’
+- Process questions ‘How do I know when the cake is baked/ fish is cooked?’
+- Issues to troubleshoot” ‘wrong temperature, wrong settings, I did X but the mixture still has clumps, or the cream hasn’t had soft peaks’
+- Conversion question: The recipe is for roasting a 1.5kg chicken but mine is 1.2kg, how long should I cook it for? or how much is is half a cup of sugar/ a pound of potatoes or 4 teaspoons of sugar?
+- Didn’t understand/miss the instructions (I didn’t get that, can you say it again?’
+- Irrelevant questions (intentional or unintentional): asking unrelated questions to recipe??

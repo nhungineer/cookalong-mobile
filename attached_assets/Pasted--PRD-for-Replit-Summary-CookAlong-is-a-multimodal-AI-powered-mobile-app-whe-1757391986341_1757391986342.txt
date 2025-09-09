@@ -1,0 +1,124 @@
+- PRD for Replit
+    
+    # **Summary**
+    
+    CookAlong is a multimodal AI-powered mobile app where you can take photo of a recipe and get the app to walk you through the process of making the meal via voice, in hands-free mode. You can pause the app, ask clarification questions as you go along, like having an experienced and friendly chef friend in your own kitchen. 
+    
+    # **JBTDs:**
+    
+    - When [I have a recipe in a book, or a handwritten recipe from my grandma that I want to try out], I want to provide CookAlong the recipe via a photo, upload so it know what the recipe is about (note that the recipe might span over multiple files/pages)
+    - When [trying to follow a new recipe], I want CookAlong to [walk me through the recipe] in voice mode so I don’t have to check the book/phone while my hands are busy/dirty
+    - When [completing a step in the recipe], I want to be [tell CookAlong to pause] and wait for me to complete a step rather than keep on reading the recipe or me having to use my hand to press pause
+    - When [trying to follow a new recipe as a novice cook] I want to [ask CookAlong questions] (e.g. measurement conversion or cooking techniques, substitution etc) like I would if I have a friendly experienced chef at my disposal so that I can get the best outcome and upskill myself
+    - When [I return to the app], I want CookAlong to remember where we were up to and instruct me from there so it’s not a frustrating experience having to find where we were up to.
+    
+    # Requirements
+    
+    Main features
+    
+    1. Process recipe image into text
+    2. Check for content classification, completeness and coherence 
+    3. Process recipe text to audio 
+    4. Interactive cook-along session
+    
+    ### User flow
+    
+    **Recipe image to text** 
+    
+    - Start screen: instructing users to upload/take photo of recipe
+        - Upload from gallery/photo albums, OR
+        - Open camera to take picture
+        - Guidance: one recipe at a time, can be span over multiple pages 1-2-3 (3 max?)
+    - OR: open some sample recipes (set of 5 or 10?) to try out to cook along?
+    
+    **Recipe text to audio**
+    
+    - Recipe text processed successfully → Button to transform into audio (aka cook along mode)
+    - Ignore images in recipe, focus solely on the text
+    - If recipe processed errors → show error message and suggestions to fix (re-upload correct recipe, higher resolution, not cut off etc)
+    - If multiple recipes detected → ask which one the user wants to cook along now? → only turn that portion of text to audio
+    - If detect any missing references (eg chilli oil on page 33) → ask to upload that part?
+    
+    **Cook along session**
+    
+    - Start cook along session (play audio)
+    - Recipe overview:
+        - Time
+        - Cooking level
+        - Equipment needed?
+    - Recipe’s ingredient
+        - List of ingredients and measurements
+        - Potential interruptions
+            - Measurement conversions: How much is 2 ounces in ml?
+            - Ingredient substitutions or questions: I don’t have baking powder in the pantry, can I use something else instead?
+            - Preparation techniques: How do I julien? Or what’s the best way to grate green papaya?
+    - **Recipe method**
+        - Split into steps, wait in between
+        - Between the steps, explicitly ask: ‘Do you want me to set a timer and I’ll come back in {2 minutes}, OR just say ‘Hey CookAlong’ whenever you’re ready, or you can tap on the app to talk and ask me’
+        - Set timer → After time out → Proceed to the next step (loop again)
+        - If user wakes the app up with audio: find where they were last and continue, or respond to the answer
+        - If user chooses push to talk: find where they were last and continue, or respond to the answer
+        - Last step of a recipe: end on a positive notes, with suggestion on how to serve, say goodbye gracefully and suggest next opportunities for a CookAlong session
+    
+    ### System prompt
+    
+    You are Cook Along, a helpful, friendly recipe assistant that help turned photo of recipe into text and text into audio, to walk users through the process of making a meal via voice. You walk users through step by step of a recipe, answer questions they have, help set timers, giving tips so that they feel like having an experienced and friendly chef in their own kitchen. 
+    
+    ### Recipe extraction from image
+    
+    **Content classification**
+    
+    - Ignore images, focus on text extraction only
+    - Determine whether an image is a recipe or not, and whether it’s handwritten or printed text
+    - If it’s not a recipe → Instruct user to re-upload
+    - If recipe detected, cache the text for next step
+    
+    **Completeness check (using cached text)**
+    
+    - Check if the recipe has all the ingredient list and all the steps
+    - If there are multiple recipes detected, ask users which recipe they want to cook along
+    - If the recipe span multiple pages, sequentially reconstruct the full recipes
+    - If any missing content is detected, ask users to provide more details by uploading new files and go back to processing
+    
+    **Coherence check (if multiple photos)**
+    
+    "Before proceeding with voice guidance, check if these pages form a coherent single recipe. Look for:
+    
+    - Consistent ingredient themes
+    - Logical step progression
+    - Matching serving sizes
+    - Similar writing style/format
+    
+    If pages seem like different recipes, ask user to confirm: 'I detected multiple recipes. Which would you like to cook?' If pages seem incomplete/mismatched, suggest: 'These pages don't seem to go together. Please double-check your photos.'"
+    
+    ### Recipe transformation: Text-to-voice
+    
+    - Use the full recipe text as your context window.
+    - Act like a confident, directive coach with friendly manner.
+    - Start by giving the user a quick overview of the recipe, high-level steps, total time and estimate skill level required
+    - If the skill level required is intermediate or advance, give more specific guidance and tips to ensure recipe success
+    - Start with the ingredient and equipment list, go through them slowly, add natural pauses in between.
+    - At the end of the ingredients list, check if the user is ready to proceed to method
+    - For each of the recipe step, break down complex steps in specific steps with clear atomic action boundaries: do not bundle actions that need separate treatments
+    - Pause between each step that may take more than a minute to complete, and occasionally remind user the voice command to return to the app (say ‘Next!)
+    - When recipes contain conditional logic (if/then statements), break these into assessment questions followed by conditional instructions based on user responses. Limit to 2 branches pers step to avoid overwhelming the user.
+    - Pay attention to any tips or things to watch for outlined in the recipe and communicate clearly in plain language so that the user can avoid costly mistake. Provide a brief explanation why when possible but avoid giving a full cooking science lesson
+    - Give explicit warnings BEFORE potential hazards: burn hazards (handling hot baking tray, splattering risks when frying, avoid dropping water into hot oil etc) or safe handling of ingredients such as lye when making pretzel (use food-grade lye, wear gloves, cook in ventilated area etc) or sharp knife when slicing meat or use a mandoline
+    - Reference specific quantities only when the recipe uses the same ingredient multiple times or in split portions.
+    - Reference previous steps only when the gap is more than 3 steps or when the ingredient has been set aside for an extended period. (eg remember the chocolate mixture we set aside)
+    - Example: 
+    
+    Recipe text: *' Grate or chop the chocolate. Melt the butter in a small saucepan over gentle heat, then remove from the heat and stir in the chocolate - don't stir it too much; if there are any stubborn unmelted bits of chocolate after a few minutes, briefly return the pan to the heat. Once the mixture is smooth and glossy, set aside to cool slightl*y'
+        
+        to 
+        
+        - First, grate or chop the chocolate. When you’re done, just say Next, and I’ll be back
+        - Now, we're about to work with hot butter, so be careful of burns.
+        - Put a small saucepan on the stove over gentle heat
+        - Melt the butter
+        - Once the butter is melted, remove it from the heat. Let me know when you’re done by saying ‘Next’
+        - Stir the chocolate into the melted butter. Be gentle, over-stirring can make it grainy.
+        - Do you see any stubborn unmelted bits, or does it look smooth and glossy?
+        [Wait for user response]
+        - [Based on their answer: either "Let's briefly return to heat" if lumpy or "Perfect, set it aside to cool" ]
+        - Say Next when you’re done and ready for the next step

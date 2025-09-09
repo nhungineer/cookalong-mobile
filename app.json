@@ -1,22 +1,33 @@
 {
   "expo": {
-    "name": "expo-on-replit",
-    "slug": "expo-on-replit",
+    "name": "CookAlong",
+    "slug": "cookalong",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "cookalong",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "CookAlong needs camera access to capture recipe photos",
+        "NSMicrophoneUsageDescription": "CookAlong needs microphone access for voice commands during cooking",
+        "NSPhotoLibraryUsageDescription": "CookAlong needs photo library access to upload recipe images"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -25,6 +36,9 @@
     },
     "plugins": [
       "expo-router",
+      "expo-camera",
+      "expo-media-library",
+      "expo-av",
       [
         "expo-splash-screen",
         {
