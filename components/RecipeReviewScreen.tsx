@@ -77,7 +77,7 @@ export default function RecipeReviewScreen() {
             ⏱️ Some steps include timers for precise cooking.
           </Text>
         )}
-        {currentRecipe.processedSteps.some(step => step.safetyWarnings?.length > 0) && (
+        {currentRecipe.processedSteps.some(step => step.safetyWarnings && step.safetyWarnings.length > 0) && (
           <Text style={styles.warningText}>
             ⚠️ This recipe includes safety warnings - please read carefully.
           </Text>
