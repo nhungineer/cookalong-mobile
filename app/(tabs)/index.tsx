@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCookingStore } from '@/store/cookingStore';
 import CameraViewComponent from '@/components/CameraView';
@@ -25,26 +26,31 @@ export default function CookScreen() {
     try {
       console.log('Photo taken:', uri);
       hideCameraView();
-      setProcessingImage(true);
       
-      // Process the image with Gemini API
+      // Navigate to processing screen immediately
+      setProcessingImage(true);
+      router.push('/processing');
+      
+      // Process the image with Gemini API in background
       const analysis = await GeminiService.extractRecipeFromImage(uri);
       
       if (!analysis.isRecipe) {
+        setProcessingError('Image does not contain a recipe');
+        router.back(); // Go back to home
         Alert.alert(
           'Not a Recipe', 
           'This doesn\'t appear to be a recipe image. Please take a photo of a recipe with clear text instructions.'
         );
-        setProcessingError('Image does not contain a recipe');
         return;
       }
 
       if (analysis.confidence < 0.5) {
+        setProcessingError('Image quality too low for processing');
+        router.back(); // Go back to home
         Alert.alert(
           'Poor Quality Image', 
           'The recipe image quality is too low to process reliably. Please try again with better lighting and focus.'
         );
-        setProcessingError('Image quality too low for processing');
         return;
       }
 
@@ -76,18 +82,13 @@ export default function CookScreen() {
       // Save the recipe to store
       setRecipe(recipe);
       
-      Alert.alert(
-        'Recipe Processed!', 
-        `"${analysis.title}" is ready. Confidence: ${Math.round(analysis.confidence * 100)}%\n\nFound ${analysis.ingredients.length} ingredients and ${analysis.steps.length} steps.`,
-        [
-          { text: 'Review Recipe', onPress: () => console.log('Navigate to recipe review') },
-          { text: 'Start Cooking', onPress: () => console.log('Start cooking mode') }
-        ]
-      );
+      // Processing screen will automatically show completion and navigation buttons
+      console.log('Navigate to recipe review');
       
     } catch (error) {
       console.error('Error processing photo:', error);
       setProcessingError('Failed to process recipe image. Please try again.');
+      router.back(); // Go back to home
       Alert.alert(
         'Processing Error', 
         'Failed to process the recipe image. Please check your internet connection and try again.'

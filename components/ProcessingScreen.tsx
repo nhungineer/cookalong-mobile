@@ -77,7 +77,7 @@ export default function ProcessingScreen() {
   }, []);
 
   const handleReviewRecipe = () => {
-    router.push('/recipe-review');
+    router.push('/recipeReview');
   };
 
   const handleStartCooking = () => {
