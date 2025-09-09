@@ -8,6 +8,7 @@
     "scheme": "cookalong",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "hostType": "lan",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
