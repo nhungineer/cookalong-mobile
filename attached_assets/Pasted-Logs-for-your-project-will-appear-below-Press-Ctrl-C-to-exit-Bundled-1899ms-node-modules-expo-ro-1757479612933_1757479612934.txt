@@ -1,0 +1,40 @@
+Logs for your project will appear below. Press Ctrl+C to exit.
+λ Bundled 1899ms node_modules/expo-router/node/render.js (1020 modules)
+Web node_modules/expo-router/entry.js ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 68.8% (701/845)
+λ node_modules/expo-router/node/render.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 97.9% (1009/1020)
+λ  WARN  "shadow*" style props are deprecated. Use "boxShadow". 
+λ  WARN  [expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality. 
+λ  LOG  ✅ Found Gemini API key via EXPO_PUBLIC environment variable
+λ  LOG  ✅ Found Gemini API key for TTS
+Web Bundled 3389ms node_modules/expo-router/entry.js (1071 modules)
+Web Bundled 733ms node_modules/expo-router/entry.js (1020 modules)
+ LOG  [web] Logs will appear in the browser console
+iOS Bundled 1576ms node_modules/expo-router/entry.js (1376 modules)
+ LOG  ✅ Found Gemini API key via EXPO_PUBLIC environment variable
+ LOG  ✅ Found Gemini API key for TTS
+ WARN  [expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+ WARN  The <CameraView> component does not support children. This may lead to inconsistent behaviour or crashes. If you want to render content on top of the Camera, consider using absolute positioning.
+ LOG  Photo taken: file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Library/Caches/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/Camera/C93CE551-EE72-48B9-BB4F-EB65BDCA4633.jpg
+ LOG  Navigate to recipe review
+ LOG  Start hands-free cooking with overview audio
+ LOG  🎵 Generating overview audio...
+ LOG  🎵 Making TTS request for overview
+ LOG  ✅ Overview audio generated, starting playback...
+ LOG  🔍 Base64 audio length: 2279104
+ LOG  🔍 Base64 starts with: DgATABAA9//w//f/+v8DAAMA8v/m/97/1//Z/+X/6//n/97/5P
+ LOG  🔊 Saving audio to file...
+ LOG  📁 File created: true Size: 1709326
+ LOG  🔊 Loading and playing audio...
+ LOG  🎵 Creating Audio.Sound...
+ LOG  🎵 Sound status after creation: {"didJustFinish": false, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": false, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": false, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": false, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  ▶️ Starting playback...
+ LOG  🎵 Playback status update: {"didJustFinish": false, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": true, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": false, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": true, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  🎵 Playback status update: {"didJustFinish": false, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": true, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": false, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": true, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  🎵 Playback status update: {"didJustFinish": false, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": false, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": true, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": true, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  🔊 Audio is currently playing, position: 0
+ LOG  🎵 Playback status update: {"didJustFinish": true, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": false, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": false, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": true, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  🎵 Audio playback finished
+ LOG  🎵 Playback status update: {"didJustFinish": false, "durationMillis": 104896, "hasJustBeenInterrupted": false, "isBuffering": false, "isLoaded": true, "isLooping": false, "isMuted": false, "isPlaying": false, "pitchCorrectionQuality": "Varispeed", "playableDurationMillis": 104896, "positionMillis": 0, "progressUpdateIntervalMillis": 500, "rate": 1, "shouldCorrectPitch": false, "shouldPlay": false, "uri": "file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Documents/ExponentExperienceData/@anonymous/cookalong-d44a6543-2e7b-4e04-9a1c-f199452cdf37/temp_audio.mp3", "volume": 1}
+ LOG  Next command received
+ LOG  🎵 Generating ingredients audio...
+ LOG  🎵 Making TTS request for ingredients

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Animated,
   Alert,
+  Platform,
 } from 'react-native';
 import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
@@ -130,14 +131,24 @@ export default function HandsFreeCookingScreen() {
         return;
       }
 
-      // Set audio mode for playback
+      // Set audio mode for playback - FORCE SPEAKERS
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: false,
         playsInSilentModeIOS: true,
         shouldDuckAndroid: true,
         playThroughEarpieceAndroid: false,
         staysActiveInBackground: true,
+        interruptionModeIOS: Audio.INTERRUPTION_MODE_IOS_DO_NOT_MIX,
+        interruptionModeAndroid: Audio.INTERRUPTION_MODE_ANDROID_DO_NOT_MIX,
+        // Force speaker output
+        ...(Platform.OS === 'ios' && {
+          iosCategory: Audio.IOS_CATEGORY_PLAYBACK,
+          iosCategoryMode: Audio.IOS_CATEGORY_MODE_SPOKEN_AUDIO,
+          iosCategoryOptions: [Audio.IOS_CATEGORY_OPTION_DEFAULT_TO_SPEAKER],
+        }),
       });
+
+      console.log('🔊 Audio mode set for speaker output');
 
       // Create sound from file
       console.log('🎵 Creating Audio.Sound...');
@@ -156,10 +167,15 @@ export default function HandsFreeCookingScreen() {
         throw new Error('Sound failed to load');
       }
 
+      // Set volume to maximum
+      await newSound.setVolumeAsync(1.0);
+      
       // Now play
       console.log('▶️ Starting playback...');
       await newSound.playAsync();
       setIsPlaying(true);
+      
+      console.log('🔊 Audio should now be playing through speakers at full volume');
 
       // Listen for playback completion
       newSound.setOnPlaybackStatusUpdate((status) => {
