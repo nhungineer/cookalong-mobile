@@ -8,6 +8,7 @@ import {
   Animated,
   Alert,
 } from 'react-native';
+import { Audio } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
@@ -24,6 +25,7 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
+  const [sound, setSound] = useState<Audio.Sound | null>(null);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -39,7 +41,14 @@ export default function HandsFreeCookingScreen() {
       setHasStarted(true);
       generateAndPlayOverview();
     }
-  }, [currentRecipe, hasStarted]);
+
+    // Cleanup sound on unmount
+    return () => {
+      if (sound) {
+        sound.unloadAsync();
+      }
+    };
+  }, [currentRecipe, hasStarted, sound]);
 
   // Animate sound waves when playing
   useEffect(() => {
@@ -80,6 +89,45 @@ export default function HandsFreeCookingScreen() {
     waveAnimations.forEach(anim => anim.setValue(0.2));
   };
 
+  const playAudioFromBase64 = async (base64Audio: string) => {
+    try {
+      // Unload any existing sound
+      if (sound) {
+        await sound.unloadAsync();
+      }
+
+      // Create audio URI from base64
+      const audioUri = `data:audio/mp3;base64,${base64Audio}`;
+      
+      console.log('🔊 Loading and playing audio...');
+      const { sound: newSound } = await Audio.Sound.createAsync(
+        { uri: audioUri },
+        { shouldPlay: true }
+      );
+      
+      setSound(newSound);
+      setIsPlaying(true);
+
+      // Listen for playback status
+      newSound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded) {
+          if (status.didJustFinish) {
+            console.log('🎵 Audio playback finished');
+            setIsPlaying(false);
+            setTimeout(() => {
+              handleNext();
+            }, 1000);
+          }
+        }
+      });
+
+    } catch (error) {
+      console.error('❌ Failed to play audio:', error);
+      setIsPlaying(false);
+      Alert.alert('Playback Error', 'Failed to play audio. Please try again.');
+    }
+  };
+
   const generateAndPlayOverview = async () => {
     if (!currentRecipe || isGeneratingAudio || isPlaying) return;
     
@@ -92,10 +140,9 @@ export default function HandsFreeCookingScreen() {
       
       console.log('✅ Overview audio generated, starting playback...');
       setIsGeneratingAudio(false);
-      setIsPlaying(true);
       
-      // Simulate audio playback progress (replace with real audio player)
-      simulateAudioPlayback(15000); // 15 seconds for overview
+      // Play the actual audio
+      await playAudioFromBase64(overviewAudio);
       
     } catch (error) {
       console.error('❌ Failed to generate overview audio:', error);
@@ -122,11 +169,9 @@ export default function HandsFreeCookingScreen() {
       
       console.log('✅ Ingredients audio generated, starting playback...');
       setIsGeneratingAudio(false);
-      setIsPlaying(true);
       
-      // Calculate estimated time based on ingredients count
-      const estimatedTime = currentRecipe.ingredients.length * 3000 + 5000; // 3s per ingredient + 5s intro
-      simulateAudioPlayback(estimatedTime);
+      // Play the actual audio
+      await playAudioFromBase64(ingredientsAudio);
       
     } catch (error) {
       console.error('❌ Failed to generate ingredients audio:', error);
@@ -167,11 +212,9 @@ export default function HandsFreeCookingScreen() {
       
       console.log(`✅ Step ${currentStepIndex + 1} audio generated, starting playback...`);
       setIsGeneratingAudio(false);
-      setIsPlaying(true);
       
-      // Estimate time based on instruction length
-      const estimatedTime = Math.max(8000, currentStep.instruction.length * 100);
-      simulateAudioPlayback(estimatedTime);
+      // Play the actual audio
+      await playAudioFromBase64(stepAudio);
       
     } catch (error) {
       console.error(`❌ Failed to generate step ${currentStepIndex + 1} audio:`, error);
@@ -185,29 +228,6 @@ export default function HandsFreeCookingScreen() {
     }
   };
 
-  const simulateAudioPlayback = (duration: number) => {
-    setProgress(0);
-    const interval = 100; // Update every 100ms
-    const totalSteps = duration / interval;
-    let currentStep = 0;
-
-    const progressInterval = setInterval(() => {
-      currentStep++;
-      const newProgress = (currentStep / totalSteps) * 100;
-      setProgress(newProgress);
-
-      if (currentStep >= totalSteps) {
-        clearInterval(progressInterval);
-        setIsPlaying(false);
-        setProgress(100);
-        
-        // Auto-advance to next phase
-        setTimeout(() => {
-          handleNext();
-        }, 1000);
-      }
-    }, interval);
-  };
 
   const handleNext = () => {
     console.log('Next command received');
@@ -231,9 +251,12 @@ export default function HandsFreeCookingScreen() {
     }
   };
 
-  const handlePause = () => {
-    setIsPlaying(false);
-    console.log('Pause command received');
+  const handlePause = async () => {
+    if (sound && isPlaying) {
+      await sound.pauseAsync();
+      setIsPlaying(false);
+      console.log('🎵 Audio paused');
+    }
   };
 
   const handleBack = () => {

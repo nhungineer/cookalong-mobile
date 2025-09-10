@@ -73,18 +73,7 @@ export default function AudioGenerationScreen() {
             useNativeDriver: false,
           }).start();
 
-          // Generate overview audio in the first step only
-          if (currentStep === 0) {
-            try {
-              console.log('Generating overview audio...');
-              const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
-              console.log('Overview audio generated successfully');
-              // Cache the overview audio for later playback
-              // TODO: Store in cooking store cache
-            } catch (error) {
-              console.warn('Failed to generate overview audio:', error);
-            }
-          }
+          // This is just visual preparation - no actual audio generation
 
           currentStep++;
         } else {
