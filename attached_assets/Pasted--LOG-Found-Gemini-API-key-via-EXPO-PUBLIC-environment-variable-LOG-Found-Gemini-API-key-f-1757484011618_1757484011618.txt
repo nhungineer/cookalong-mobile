@@ -1,0 +1,27 @@
+λ  LOG  ✅ Found Gemini API key via EXPO_PUBLIC environment variable
+λ  LOG  ✅ Found Gemini API key for TTS
+Web Bundled 569ms node_modules/expo-router/entry.js (1 module)
+Web Bundled 37ms node_modules/expo-router/entry.js (1 module)
+iOS Bundled 15451ms node_modules/expo-router/entry.js (1381 modules)
+ LOG  [web] Logs will appear in the browser console
+ LOG  ✅ Found Gemini API key via EXPO_PUBLIC environment variable
+ LOG  ✅ Found Gemini API key for TTS
+ WARN  The <CameraView> component does not support children. This may lead to inconsistent behaviour or crashes. If you want to render content on top of the Camera, consider using absolute positioning.
+ LOG  Photo taken: file:///var/mobile/Containers/Data/Application/E7734DFA-9D3F-41DF-AA59-1788DEEEB13A/Library/Caches/ExponentExperienceData/@anonymous/cookalong-57c1f8f8-5c9a-4c2c-b2a9-1f14e04fdf19/Camera/9EC5E033-75A1-4F6A-9B46-0E607E7C8A7A.jpg
+ LOG  Navigate to recipe review
+ LOG  Start hands-free cooking with overview audio
+ LOG  🎵 Generating overview audio...
+ LOG  🎵 Making TTS request for overview
+ LOG  ✅ Overview audio generated, starting playback...
+ LOG  🔍 Base64 audio length: 2407104
+ LOG  🔍 Base64 starts with: 4//s//P/9f/8//3/DwAlAC4AGwD+/9L/t/+6/9f/9P/w/+P/4P
+ LOG  🔊 Saving audio to file...
+ LOG  📁 File created: true Size: 1805326
+ LOG  🔊 Using pure expo-audio (no expo-av dependencies)...
+ LOG  🔊 Using useAudioPlayer hook...
+ LOG  🎵 Audio source set for useAudioPlayer hook
+ LOG  ▶️ Starting playback with expo-audio...
+ ERROR  ❌ player.play() failed: [Error: FunctionCallException: Calling the 'play' function has failed (at ExpoModulesCore/SyncFunctionDefinition.swift:137)
+→ Caused by: NativeSharedObjectNotFoundException: Unable to find the native shared object associated with given JavaScript object (at ExpoModulesCore/DynamicSharedObjectType.swift:58)]
+ ERROR  ❌ Failed to play audio: [Error: Playback failed: Error: FunctionCallException: Calling the 'play' function has failed (at ExpoModulesCore/SyncFunctionDefinition.swift:137)
+→ Caused by: NativeSharedObjectNotFoundException: Unable to find the native shared object associated with given JavaScript object (at ExpoModulesCore/DynamicSharedObjectType.swift:58)]
