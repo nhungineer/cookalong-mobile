@@ -123,7 +123,7 @@ export default function CookScreen() {
       console.log('🗂️ Launching image picker...');
       // Launch image picker with web-compatible settings
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaType.Images, // Fixed deprecated MediaTypeOptions
+        mediaTypes: ImagePicker.MediaTypeOptions.Images, // Revert back - this works
         allowsEditing: false,
         quality: 0.8,
         exif: false,
