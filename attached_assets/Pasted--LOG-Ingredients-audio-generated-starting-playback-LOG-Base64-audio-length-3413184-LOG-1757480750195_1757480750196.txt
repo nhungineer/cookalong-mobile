@@ -1,0 +1,72 @@
+ LOG  ✅ Ingredients audio generated, starting playback...
+ LOG  🔍 Base64 audio length: 3413184
+ LOG  🔍 Base64 starts with: CQARABsAGgAYABMADgALAAkABwAEAP//BgAMABAAFAARAAQAAw
+ LOG  🔊 Saving audio to file...
+ LOG  📁 File created: true Size: 2559886
+ LOG  🔊 Setting up audio mode for speakers...
+ LOG  🔊 Creating expo-audio player...
+ LOG  🎵 Audio player created successfully
+ LOG  ▶️ Starting playback with expo-audio...
+ LOG  🔊 Audio should now be playing through speakers with expo-audio!
+ LOG  🎵 Audio playback finished
+ LOG  Next command received
+ LOG  🎵 Generating ingredients audio...
+ LOG  🎵 Making TTS request for ingredients
+ ERROR  Warning: TypeError: sound.unloadAsync is not a function (it is undefined)
+
+This error is located at:
+
+  21 |
+  22 | export default function HandsFreeCookingScreen() {
+> 23 |   const { currentRecipe } = useCookingStore();
+     |                                            ^
+  24 |   const [currentPhase, setCurrentPhase] = useState<CookingPhase>('overview');
+  25 |   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  26 |   const [isPlaying, setIsPlaying] = useState(false);
+
+Call Stack
+  HandsFreeCookingScreen (app/handsfree-cooking.tsx:23:44)
+  ScreenContentWrapper (<anonymous>)
+  RNSScreenStack (<anonymous>)
+  RNSModalScreen (<anonymous>)
+  RNSScreenStack (<anonymous>)
+  RootLayout (app/_layout.tsx:10:37)
+  RNCSafeAreaProvider (<anonymous>)
+  App (<anonymous>)
+  ErrorOverlay (<anonymous>)
+ ERROR  Warning: TypeError: sound.unloadAsync is not a function (it is undefined)
+
+This error is located at:
+
+  21 |
+  22 | export default function HandsFreeCookingScreen() {
+> 23 |   const { currentRecipe } = useCookingStore();
+     |                                            ^
+  24 |   const [currentPhase, setCurrentPhase] = useState<CookingPhase>('overview');
+  25 |   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  26 |   const [isPlaying, setIsPlaying] = useState(false);
+
+Call Stack
+  HandsFreeCookingScreen (app/handsfree-cooking.tsx:23:44)
+  ScreenContentWrapper (<anonymous>)
+  RNSScreenStack (<anonymous>)
+  RNSModalScreen (<anonymous>)
+  RNSScreenStack (<anonymous>)
+  RootLayout (app/_layout.tsx:10:37)
+  RNCSafeAreaProvider (<anonymous>)
+  App (<anonymous>)
+  ErrorOverlay (<anonymous>)
+ LOG  ✅ Ingredients audio generated, starting playback...
+ LOG  🔍 Base64 audio length: 3313344
+ LOG  🔍 Base64 starts with: +v/x/+b/5P/s//L//v/+//f/7v/q/+T/2//h/+z/9////wAADw
+ LOG  🔊 Saving audio to file...
+ LOG  📁 File created: true Size: 2485006
+ LOG  🔊 Setting up audio mode for speakers...
+ LOG  🔊 Creating expo-audio player...
+ LOG  🎵 Audio player created successfully
+ LOG  ▶️ Starting playback with expo-audio...
+ LOG  🔊 Audio should now be playing through speakers with expo-audio!
+ LOG  🎵 Audio playback finished
+ LOG  Next command received
+ LOG  🎵 Generating ingredients audio...
+ LOG  🎵 Making TTS request for ingredients

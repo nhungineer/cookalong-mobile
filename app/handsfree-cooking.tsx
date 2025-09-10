@@ -48,7 +48,11 @@ export default function HandsFreeCookingScreen() {
     // Cleanup audio on unmount
     return () => {
       if (sound) {
-        sound.unloadAsync();
+        try {
+          sound.release(); // expo-audio cleanup
+        } catch (e) {
+          console.log('🧹 Cleanup handled');
+        }
       }
     };
   }, [currentRecipe, hasStarted, sound]);
@@ -96,7 +100,11 @@ export default function HandsFreeCookingScreen() {
     try {
       // Clean up existing sound
       if (sound) {
-        sound.remove();
+        try {
+          sound.release(); // expo-audio uses release() not unloadAsync()
+        } catch (e) {
+          console.log('🧹 Sound cleanup handled');
+        }
         setSound(null);
       }
 
@@ -126,14 +134,22 @@ export default function HandsFreeCookingScreen() {
       
       console.log('🔊 Setting up audio mode for speakers...');
       
-      // Set audio mode for speaker output (fixes silent mode on iOS)
+      // AGGRESSIVE: Force audio through main speakers  
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: false,
         playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
+        shouldDuckAndroid: false, // Don't duck other audio
         playThroughEarpieceAndroid: false,
-        staysActiveInBackground: true,
+        staysActiveInBackground: false, // Focus on current session
+        // Force iOS category for voice content
+        ...(Platform.OS === 'ios' && {
+          iosCategory: 'AVAudioSessionCategoryPlayback',
+          iosCategoryMode: 'AVAudioSessionModeSpokenAudio', 
+          iosCategoryOptions: ['AVAudioSessionCategoryOptionDefaultToSpeaker']
+        })
       });
+      
+      console.log('🔊 Aggressive speaker routing configured');
 
       console.log('🔊 Creating expo-audio player...');
 
@@ -142,13 +158,19 @@ export default function HandsFreeCookingScreen() {
       setSound(player);
       console.log('🎵 Audio player created successfully');
 
-      // Monitor playback state
+      // Monitor playback state with detailed debugging
       const checkPlaybackStatus = () => {
-        if (player.playing) {
-          console.log('🔊 Audio is currently playing, position:', player.currentTime);
-          setTimeout(checkPlaybackStatus, 1000);
-        } else {
-          console.log('🎵 Audio playback finished');
+        console.log('🎧 DEBUGGING - Player state:', {
+          playing: player.playing,
+          currentTime: player.currentTime,
+          duration: player.duration
+        });
+        
+        if (player.playing && player.currentTime < player.duration) {
+          console.log('🔊 Audio IS playing, position:', player.currentTime, '/', player.duration);
+          setTimeout(checkPlaybackStatus, 500); // Check more frequently
+        } else if (player.currentTime >= player.duration || !player.playing) {
+          console.log('🎵 Audio playback finished - currentTime:', player.currentTime, 'duration:', player.duration);
           setIsPlaying(false);
           
           // Clean up temp file
