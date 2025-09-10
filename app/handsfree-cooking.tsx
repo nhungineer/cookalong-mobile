@@ -9,7 +9,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Audio } from 'expo-av';
+import { Audio } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -27,7 +27,7 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const [sound, setSound] = useState<Audio.Player | null>(null);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -95,7 +95,8 @@ export default function HandsFreeCookingScreen() {
     try {
       // Clean up existing sound
       if (sound) {
-        await sound.unloadAsync();
+        sound.remove();
+        setSound(null);
       }
 
       // Save base64 audio to a temporary file 
@@ -122,75 +123,45 @@ export default function HandsFreeCookingScreen() {
         throw new Error('Audio file was not created properly or is too small');
       }
       
-      console.log('🔊 Loading and playing audio...');
-      
-      // Request audio permissions
-      const { granted } = await Audio.requestPermissionsAsync();
-      if (!granted) {
-        Alert.alert('Permission Required', 'Audio permission is required to play cooking instructions.');
-        return;
-      }
+      console.log('🔊 Creating expo-audio player...');
 
-      // Set audio mode for playback - FORCE SPEAKERS
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
-        playThroughEarpieceAndroid: false,
-        staysActiveInBackground: true,
+      // Create audio player with proper configuration for speakers
+      const player = Audio.createPlayer(audioFileUri, {
+        audioMode: {
+          playsInSilentMode: true,
+          allowsRecording: false,
+        },
+        volume: 1.0,
       });
-
-      console.log('🔊 Audio mode set for speaker output');
-
-      // Create sound from file
-      console.log('🎵 Creating Audio.Sound...');
-      const { sound: newSound } = await Audio.Sound.createAsync(
-        { uri: audioFileUri },
-        { shouldPlay: false } // Don't auto-play yet
-      );
       
-      setSound(newSound);
+      setSound(player);
+      console.log('🎵 Audio player created successfully');
 
-      // Check if sound loaded properly
-      const status = await newSound.getStatusAsync();
-      console.log('🎵 Sound status after creation:', status);
-      
-      if (!status.isLoaded) {
-        throw new Error('Sound failed to load');
-      }
-
-      // Set volume to maximum
-      await newSound.setVolumeAsync(1.0);
-      
-      // Now play
-      console.log('▶️ Starting playback...');
-      await newSound.playAsync();
-      setIsPlaying(true);
-      
-      console.log('🔊 Audio should now be playing through speakers at full volume');
-
-      // Listen for playback completion
-      newSound.setOnPlaybackStatusUpdate((status) => {
+      // Set up event listeners
+      player.addListener('playbackStatusUpdate', (status) => {
         console.log('🎵 Playback status update:', status);
         
-        if (status.isLoaded) {
-          if (status.didJustFinish) {
-            console.log('🎵 Audio playback finished');
-            setIsPlaying(false);
-            
-            // Clean up temp file
-            FileSystem.deleteAsync(audioFileUri, { idempotent: true });
-            
-            setTimeout(() => {
-              handleNext();
-            }, 1000);
-          } else if (status.isPlaying) {
-            console.log('🔊 Audio is currently playing, position:', status.positionMillis);
-          }
-        } else {
-          console.log('❌ Audio status shows not loaded:', status);
+        if (status.state === 'finished') {
+          console.log('🎵 Audio playback finished');
+          setIsPlaying(false);
+          
+          // Clean up temp file
+          FileSystem.deleteAsync(audioFileUri, { idempotent: true });
+          
+          setTimeout(() => {
+            handleNext();
+          }, 1000);
+        } else if (status.state === 'playing') {
+          console.log('🔊 Audio is currently playing, position:', status.currentTime);
         }
       });
+
+      // Now play
+      console.log('▶️ Starting playback with expo-audio...');
+      await player.play();
+      setIsPlaying(true);
+      
+      console.log('🔊 Audio should now be playing through speakers with expo-audio!');
 
     } catch (error: unknown) {
       console.error('❌ Failed to play audio:', error);
