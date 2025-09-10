@@ -307,11 +307,21 @@ class TTSService {
     const base64Audio = audioData.data;
     
     console.log('🎵 Audio data extracted successfully');
-    console.log('📄 MIME type:', mimeType);
+    console.log('📄 Original MIME type:', mimeType);
     console.log('📏 Base64 length:', base64Audio.length);
     
-    // Return as properly formatted data URI
-    return `data:${mimeType};base64,${base64Audio}`;
+    // Check if it's PCM format that needs conversion
+    if (mimeType.includes('audio/L16') || mimeType.includes('pcm')) {
+      console.log('🔄 Converting PCM to WAV for browser playback...');
+      const { AudioConverter } = await import('@/utils/audioConverter');
+      const audioParams = AudioConverter.parseGeminiAudioFormat(mimeType);
+      const wavDataUri = AudioConverter.pcmToWav(base64Audio, audioParams.sampleRate, audioParams.channels, audioParams.bitDepth);
+      console.log('✅ PCM converted to WAV format');
+      return wavDataUri;
+    } else {
+      // Return as-is for other formats
+      return `data:${mimeType};base64,${base64Audio}`;
+    }
   }
 
   async generateStepAudio(
