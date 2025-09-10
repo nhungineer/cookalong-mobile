@@ -9,9 +9,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { useAudioPlayer } from 'expo-audio';
-import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
+import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
@@ -28,8 +26,6 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  // Create static player once - DO NOT recreate it
-  const staticPlayer = useAudioPlayer(null);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -91,153 +87,59 @@ export default function HandsFreeCookingScreen() {
     waveAnimations.forEach(anim => anim.setValue(0.2));
   };
 
-  // Configure iOS audio session for media playback
-  const configureAudioSession = async () => {
+  // SIMPLE APPROACH: Use native device speech instead of audio files
+  const speakText = async (text: string) => {
     try {
-      console.log('🎵 Configuring audio session for media playback...');
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-        playsInSilentModeIOS: true, // This is key - play even when device is muted
-        shouldDuckAndroid: true,
-        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-        playThroughEarpieceAndroid: false,
-        staysActiveInBackground: false,
-      });
-      console.log('✅ Audio session configured successfully');
-    } catch (error) {
-      console.error('❌ Failed to configure audio session:', error);
-    }
-  };
-
-  const playAudioFromBase64 = async (base64Audio: string) => {
-    try {
-      // Configure audio session first (crucial for iOS)
-      await configureAudioSession();
+      console.log('🎵 Using native device speech synthesis...');
+      console.log('📝 Speaking text:', text.substring(0, 100) + '...');
       
-      // Save base64 audio to app documents directory (more reliable than cache)
-      const audioFileUri = `${FileSystem.documentDirectory}audio_${Date.now()}.mp3`;
-      
-      // Debug: Check base64 data
-      console.log('🔍 Base64 audio length:', base64Audio.length);
-      console.log('🔍 Base64 starts with:', base64Audio.substring(0, 50));
-      
-      if (base64Audio.length < 1000) {
-        throw new Error('Audio data too short - likely corrupted');
-      }
-      
-      console.log('🔊 Saving audio to file...');
-      await FileSystem.writeAsStringAsync(audioFileUri, base64Audio, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      // Verify file was created
-      const fileInfo = await FileSystem.getInfoAsync(audioFileUri);
-      console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.exists ? (fileInfo as any).size : 'N/A');
-      
-      if (!fileInfo.exists || (fileInfo.exists && (!('size' in fileInfo) || fileInfo.size < 1000))) {
-        throw new Error('Audio file was not created properly or is too small');
-      }
-      
-      console.log('🔊 Using static audio player (no recreation)...');
-
-      // Use the static player - don't recreate it!
-      console.log('🎵 Loading audio into static player...');
-      
-      // Load the audio file into the existing player
-      await staticPlayer.replace({ uri: audioFileUri });
-      
-      // Wait for audio to load
-      console.log('⏳ Waiting for audio to load...');
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      // Wait for player to have valid duration
-      let attempts = 0;
-      while (staticPlayer.duration === 0 && attempts < 10) {
-        console.log(`⏳ Loading attempt ${attempts + 1}, duration: ${staticPlayer.duration}`);
-        await new Promise(resolve => setTimeout(resolve, 500));
-        attempts++;
-      }
-
-      // Verify player is ready
-      console.log('🔍 Static player state before play:', {
-        duration: staticPlayer.duration,
-        currentTime: staticPlayer.currentTime,
-        isLoaded: staticPlayer.duration > 0
-      });
-
-      if (staticPlayer.duration === 0) {
-        throw new Error('Audio failed to load - duration is 0');
-      }
-
-      // Start playback with static player
-      console.log('▶️ Starting playback with static player...');
-      await staticPlayer.play();
-      
-      // Debug player state immediately after play()
-      console.log('🔍 Player state right after play():', {
-        playing: staticPlayer.playing,
-        currentTime: staticPlayer.currentTime,
-        duration: staticPlayer.duration,
-        volume: staticPlayer.volume,
-        muted: staticPlayer.muted
-      });
-      
-      console.log('✅ Audio playback started');
       setIsPlaying(true);
-
-      // Monitor playback completion with better logic
-      const monitorPlayback = () => {
-        console.log('🔍 Monitor check:', {
-          playing: staticPlayer.playing,
-          currentTime: staticPlayer.currentTime,
-          duration: staticPlayer.duration,
-          hasReachedEnd: staticPlayer.currentTime >= staticPlayer.duration - 0.1
-        });
-
-        // Only finish if we've actually reached the end of the audio
-        if (staticPlayer.currentTime >= staticPlayer.duration - 0.1) {
-          console.log('🎵 Audio playback finished (reached end)');
+      
+      await Speech.speak(text, {
+        language: 'en-US',
+        pitch: 1.0,
+        rate: 0.9, // Slightly slower for cooking instructions
+        volume: 1.0,
+        onDone: () => {
+          console.log('🎵 Speech finished');
           setIsPlaying(false);
-          
-          // Clean up temp file
-          FileSystem.deleteAsync(audioFileUri, { idempotent: true });
-          
           setTimeout(() => {
             handleNext();
           }, 1000);
-        } else if (staticPlayer.currentTime < staticPlayer.duration) {
-          // Continue monitoring if we haven't reached the end
-          setTimeout(monitorPlayback, 500);
+        },
+        onError: (error) => {
+          console.error('❌ Speech error:', error);
+          setIsPlaying(false);
         }
-      };
-
-      // Start monitoring after a longer delay to let playback actually start
-      setTimeout(monitorPlayback, 2000);
-
-    } catch (error: unknown) {
-      console.error('❌ Failed to play audio:', error);
+      });
+      
+      console.log('✅ Speech started');
+      
+    } catch (error) {
+      console.error('❌ Failed to speak text:', error);
       setIsPlaying(false);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      Alert.alert('Playback Error', `Audio playback failed: ${errorMessage}`);
+      Alert.alert('Speech Error', 'Failed to speak text');
     }
   };
+
 
   const generateAndPlayOverview = async () => {
     if (!currentRecipe || isGeneratingAudio || isPlaying) return;
     
     try {
       setIsGeneratingAudio(true);
-      console.log('🎵 Generating overview audio...');
+      console.log('🎵 Generating overview text...');
       
-      const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
-      setCurrentAudio(overviewAudio);
+      // Generate text for speech instead of audio
+      const overviewText = `Welcome to cooking ${currentRecipe.title}. 
+        This recipe takes approximately ${currentRecipe.totalTime || 30} minutes and serves ${currentRecipe.servings || 'several'} people.
+        Let's start by going through the ingredients you'll need.`;
       
-      console.log('✅ Overview audio generated, starting playback...');
+      console.log('✅ Overview text ready, starting speech...');
       setIsGeneratingAudio(false);
       
-      // Play the actual audio
-      await playAudioFromBase64(overviewAudio);
+      // Speak the text using native device speech
+      await speakText(overviewText);
       
     } catch (error) {
       console.error('❌ Failed to generate overview audio:', error);
@@ -257,16 +159,20 @@ export default function HandsFreeCookingScreen() {
     
     try {
       setIsGeneratingAudio(true);
-      console.log('🎵 Generating ingredients audio...');
+      console.log('🎵 Generating ingredients text...');
       
-      const ingredientsAudio = await TTSService.generateIngredientsAudio(currentRecipe);
-      setCurrentAudio(ingredientsAudio);
+      // Generate text for ingredients  
+      const ingredientsList = currentRecipe.ingredients
+        .map((ing: any, index: number) => `${index + 1}. ${ing.amount} ${ing.unit || ''} ${ing.name}`)
+        .join('. ');
       
-      console.log('✅ Ingredients audio generated, starting playback...');
+      const ingredientsText = `Here are the ingredients you'll need: ${ingredientsList}. Make sure you have everything ready before we start cooking.`;
+      
+      console.log('✅ Ingredients text ready, starting speech...');
       setIsGeneratingAudio(false);
       
-      // Play the actual audio
-      await playAudioFromBase64(ingredientsAudio);
+      // Speak the ingredients
+      await speakText(ingredientsText);
       
     } catch (error) {
       console.error('❌ Failed to generate ingredients audio:', error);
@@ -288,28 +194,18 @@ export default function HandsFreeCookingScreen() {
     
     try {
       setIsGeneratingAudio(true);
-      console.log(`🎵 Generating audio for step ${currentStepIndex + 1}...`);
+      console.log(`🎵 Generating text for step ${currentStepIndex + 1}...`);
       
-      const previousStep = currentStepIndex > 0 ? currentRecipe.processedSteps[currentStepIndex - 1] : undefined;
-      const nextStep = currentStepIndex < currentRecipe.processedSteps.length - 1 
-        ? currentRecipe.processedSteps[currentStepIndex + 1] 
-        : undefined;
-
-      const stepAudio = await TTSService.generateStepAudio(
-        currentStep,
-        currentStepIndex,
-        currentRecipe.processedSteps.length,
-        previousStep,
-        nextStep
-      );
+      // Generate text for current step
+      const stepNumber = currentStepIndex + 1;
+      const totalSteps = currentRecipe.processedSteps.length;
+      const stepText = `Step ${stepNumber} of ${totalSteps}. ${currentStep.instruction}. ${currentStep.estimatedTime ? `This should take about ${currentStep.estimatedTime} minutes.` : ''}`;
       
-      setCurrentAudio(stepAudio);
-      
-      console.log(`✅ Step ${currentStepIndex + 1} audio generated, starting playback...`);
+      console.log(`✅ Step ${currentStepIndex + 1} text ready, starting speech...`);
       setIsGeneratingAudio(false);
       
-      // Play the actual audio
-      await playAudioFromBase64(stepAudio);
+      // Speak the step
+      await speakText(stepText);
       
     } catch (error) {
       console.error(`❌ Failed to generate step ${currentStepIndex + 1} audio:`, error);
@@ -347,10 +243,10 @@ export default function HandsFreeCookingScreen() {
   };
 
   const handlePause = async () => {
-    if (staticPlayer && isPlaying) {
-      await staticPlayer.pause();
+    if (isPlaying) {
+      Speech.stop();
       setIsPlaying(false);
-      console.log('🎵 Audio paused');
+      console.log('🎵 Speech stopped');
     }
   };
 
@@ -358,52 +254,6 @@ export default function HandsFreeCookingScreen() {
     router.back();
   };
 
-  // TEMPORARY: Test TTS audio generation
-  const testTTSAudio = async () => {
-    try {
-      console.log('🧪 Testing TTS audio generation...');
-      
-      const testRecipe = {
-        id: "test-recipe",
-        title: "TTS Test Recipe",
-        description: "Testing audio generation",
-        difficulty: "beginner" as const,
-        processedSteps: [{ 
-          id: "step-1", 
-          instruction: "This is a test cooking step for audio generation", 
-          hasTimer: false 
-        }],
-        ingredients: [{ name: "Test ingredient", amount: "1", unit: "piece" }]
-      };
-      
-      const audioBase64 = await TTSService.generateOverviewAudio(testRecipe);
-      
-      // Save with timestamp for easy identification
-      const timestamp = Date.now();
-      const testFilePath = `${FileSystem.documentDirectory}tts_test_${timestamp}.mp3`;
-      
-      await FileSystem.writeAsStringAsync(testFilePath, audioBase64, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      
-      const fileInfo = await FileSystem.getInfoAsync(testFilePath);
-      
-      console.log('✅ TTS Test Results:');
-      console.log('📂 File path:', testFilePath);
-      console.log('📏 Base64 length:', audioBase64.length);
-      console.log('📁 File exists:', fileInfo.exists);
-      console.log('📦 File size:', fileInfo.exists ? fileInfo.size : 'N/A');
-      console.log('🎵 You can now test this audio file externally');
-      
-      // Also show an alert with the path
-      Alert.alert('TTS Test Complete', `Audio saved to:\n${testFilePath}\n\nCheck console for details.`);
-      
-    } catch (error: unknown) {
-      console.error('❌ TTS test failed:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      Alert.alert('TTS Test Failed', errorMessage);
-    }
-  };
 
   if (!currentRecipe) {
     return null;
