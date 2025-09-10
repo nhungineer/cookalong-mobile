@@ -27,9 +27,11 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  // Use the recommended useAudioPlayer hook
+  // Use the recommended useAudioPlayer hook with proper source management
   const [audioSource, setAudioSource] = useState<{ uri: string } | null>(null);
-  const player = useAudioPlayer(audioSource);
+  const player = useAudioPlayer(audioSource, {
+    shouldPlay: false, // Don't auto-play when source changes
+  });
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -96,14 +98,16 @@ export default function HandsFreeCookingScreen() {
 
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
-      // Clean up by clearing audio source
+      // Clean up by clearing audio source first
       if (audioSource) {
         console.log('🧹 Clearing previous audio source');
         setAudioSource(null);
+        // Wait for cleanup
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
 
       // Save base64 audio to a temporary file 
-      const audioFileUri = `${FileSystem.documentDirectory}temp_audio.mp3`;
+      const audioFileUri = `${FileSystem.documentDirectory}temp_audio_${Date.now()}.mp3`;
       
       // Debug: Check base64 data
       console.log('🔍 Base64 audio length:', base64Audio.length);
@@ -127,29 +131,36 @@ export default function HandsFreeCookingScreen() {
       }
       
       console.log('🔊 Using pure expo-audio (no expo-av dependencies)...');
-
-      console.log('🔊 Using useAudioPlayer hook...');
+      console.log('🔊 Setting new audio source...');
 
       // Set audio source to trigger useAudioPlayer hook
       setAudioSource({ uri: audioFileUri });
       
       console.log('🎵 Audio source set for useAudioPlayer hook');
       
-      // Give the hook time to initialize
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // Give the hook more time to initialize with the new source
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Verify the player has the source loaded
+      console.log('🔍 Pre-play check - Player state:', {
+        hasSource: !!audioSource,
+        duration: player.duration,
+        currentTime: player.currentTime
+      });
 
       // Monitor playback state with detailed debugging
       const checkPlaybackStatus = () => {
-        console.log('🎧 DEBUGGING - Player state:', {
+        const playerState = {
           playing: player.playing,
           currentTime: player.currentTime,
           duration: player.duration
-        });
+        };
+        console.log('🎧 DEBUGGING - Player state:', playerState);
         
         if (player.playing && player.currentTime < player.duration) {
           console.log('🔊 Audio IS playing, position:', player.currentTime, '/', player.duration);
           setTimeout(checkPlaybackStatus, 500); // Check more frequently
-        } else if (player.currentTime >= player.duration || !player.playing) {
+        } else if (player.currentTime >= player.duration || (!player.playing && player.currentTime > 0)) {
           console.log('🎵 Audio playback finished - currentTime:', player.currentTime, 'duration:', player.duration);
           setIsPlaying(false);
           
@@ -166,6 +177,12 @@ export default function HandsFreeCookingScreen() {
       console.log('▶️ Starting playback with expo-audio...');
       
       try {
+        // Ensure player is ready before playing
+        if (player.duration === 0) {
+          console.log('⏳ Waiting for audio to load...');
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        
         await player.play();
         console.log('✅ player.play() completed successfully');
         setIsPlaying(true);
@@ -177,7 +194,12 @@ export default function HandsFreeCookingScreen() {
             currentTime: player.currentTime,
             duration: player.duration
           });
-        }, 100);
+          
+          // Start monitoring if playback started
+          if (player.playing || player.currentTime > 0) {
+            checkPlaybackStatus();
+          }
+        }, 200);
         
       } catch (playError) {
         console.error('❌ player.play() failed:', playError);
@@ -185,9 +207,6 @@ export default function HandsFreeCookingScreen() {
       }
       
       console.log('🔊 Audio play() command sent to expo-audio!');
-      
-      // Start monitoring playback
-      setTimeout(checkPlaybackStatus, 1000);
 
     } catch (error: unknown) {
       console.error('❌ Failed to play audio:', error);
