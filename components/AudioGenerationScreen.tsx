@@ -23,15 +23,14 @@ export default function AudioGenerationScreen() {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [visualProgress, setVisualProgress] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
-  const [audioData, setAudioData] = useState<string[]>([]);
   const animatedValue = new Animated.Value(0);
 
   const generationSteps: AudioGenerationStep[] = [
-    { id: 'process_overview', label: 'Process overview', completed: false },
-    { id: 'add_ingredients', label: 'Add ingredients', completed: false },
-    { id: 'break_down_steps', label: 'Break down steps', completed: false },
-    { id: 'add_cooking_tips', label: 'Add cooking tips', completed: false },
-    { id: 'check_safety_warnings', label: 'Check for safety warnings', completed: false },
+    { id: 'analyze_recipe', label: 'Analyze recipe structure', completed: false },
+    { id: 'prepare_voice_guidance', label: 'Prepare voice guidance system', completed: false },
+    { id: 'setup_step_navigation', label: 'Setup step navigation', completed: false },
+    { id: 'configure_audio_settings', label: 'Configure audio settings', completed: false },
+    { id: 'ready_for_cooking', label: 'Ready for hands-free cooking', completed: false },
   ];
 
   const [steps, setSteps] = useState(generationSteps);
@@ -48,82 +47,47 @@ export default function AudioGenerationScreen() {
   const generateAudioContent = async () => {
     if (!currentRecipe) return;
 
-    try {
-      const totalSteps = generationSteps.length;
-      let currentStep = 0;
-      const audioResults: string[] = [];
+    // Simulate audio preparation without actual generation
+    const totalSteps = generationSteps.length;
+    let currentStep = 0;
 
-      const stepInterval = setInterval(async () => {
-        if (currentStep < totalSteps) {
-          // Update visual progress
-          setCurrentStepIndex(currentStep + 1);
-          const progressValue = ((currentStep + 1) / totalSteps) * 100;
-          setVisualProgress(progressValue);
+    const stepInterval = setInterval(() => {
+      if (currentStep < totalSteps) {
+        // Update visual progress
+        setCurrentStepIndex(currentStep + 1);
+        const progressValue = ((currentStep + 1) / totalSteps) * 100;
+        setVisualProgress(progressValue);
 
-          // Update step completion
-          setSteps(prevSteps => 
-            prevSteps.map((step, index) => ({
-              ...step,
-              completed: index <= currentStep
-            }))
-          );
+        // Update step completion
+        setSteps(prevSteps => 
+          prevSteps.map((step, index) => ({
+            ...step,
+            completed: index <= currentStep
+          }))
+        );
 
-          // Animate progress circle
-          Animated.timing(animatedValue, {
-            toValue: progressValue / 100,
-            duration: 600,
-            useNativeDriver: false,
-          }).start();
+        // Animate progress circle
+        Animated.timing(animatedValue, {
+          toValue: progressValue / 100,
+          duration: 600,
+          useNativeDriver: false,
+        }).start();
 
-          // Generate audio for recipe steps (simulate for now)
-          if (currentStep === 1) {
-            // Generate ingredients audio
-            try {
-              const ingredientsAudio = await TTSService.generateIngredientsAudio(currentRecipe);
-              audioResults.push(ingredientsAudio);
-            } catch (error) {
-              console.warn('Failed to generate ingredients audio:', error);
-            }
-          } else if (currentStep === 2) {
-            // Generate step-by-step audio
-            for (let i = 0; i < currentRecipe.processedSteps.length; i++) {
-              try {
-                const stepAudio = await TTSService.generateStepAudio(
-                  currentRecipe.processedSteps[i],
-                  i,
-                  currentRecipe.processedSteps.length,
-                  i > 0 ? currentRecipe.processedSteps[i - 1] : undefined,
-                  i < currentRecipe.processedSteps.length - 1 ? currentRecipe.processedSteps[i + 1] : undefined
-                );
-                audioResults.push(stepAudio);
-              } catch (error) {
-                console.warn(`Failed to generate audio for step ${i + 1}:`, error);
-              }
-            }
-          }
+        currentStep++;
+      } else {
+        clearInterval(stepInterval);
+        setIsComplete(true);
+        setVisualProgress(100);
+      }
+    }, 800); // Faster progression since we're not generating audio
 
-          currentStep++;
-        } else {
-          clearInterval(stepInterval);
-          setAudioData(audioResults);
-          setIsComplete(true);
-          setVisualProgress(100);
-        }
-      }, 1200); // Slower progression to allow for actual audio generation
-
-      return () => clearInterval(stepInterval);
-    } catch (error) {
-      console.error('Error generating audio content:', error);
-      // Still show completion even if audio generation fails
-      setIsComplete(true);
-      setVisualProgress(100);
-    }
+    return () => clearInterval(stepInterval);
   };
 
   const handleCookAlong = () => {
-    // TODO: Navigate to cooking mode with audio
-    console.log('Start cooking with audio');
-    router.push('/(tabs)');
+    // Navigate to cooking mode - audio will be generated on-demand
+    console.log('Start cooking with on-demand audio');
+    router.push('/cooking');
   };
 
   const handlePreviewAudio = () => {
@@ -147,7 +111,7 @@ export default function AudioGenerationScreen() {
           <Ionicons name="chevron-back" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
-          {isComplete ? 'Audio generation completed' : 'Audio generation in progress'}
+          {isComplete ? 'Ready to cook' : 'Preparing cooking session'}
         </Text>
       </View>
 
@@ -177,8 +141,8 @@ export default function AudioGenerationScreen() {
       {/* Status Message */}
       <Text style={styles.statusMessage}>
         {isComplete 
-          ? 'Audio generation completed' 
-          : 'Please wait 30 seconds to 2 minutes\nwhile we generate audio depending on the recipe'
+          ? 'Ready to start hands-free cooking!' 
+          : 'Setting up your voice-guided cooking experience\nAudio will be generated on-demand for each step'
         }
       </Text>
 
