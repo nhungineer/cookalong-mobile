@@ -9,7 +9,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { createAudioPlayer } from 'expo-audio';
+import { useAudioPlayer } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -27,7 +27,9 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  const [sound, setSound] = useState<any>(null);
+  // Use the recommended useAudioPlayer hook
+  const [audioSource, setAudioSource] = useState<{ uri: string } | null>(null);
+  const player = useAudioPlayer(audioSource);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -46,15 +48,12 @@ export default function HandsFreeCookingScreen() {
 
     // Cleanup audio on unmount
     return () => {
-      if (sound) {
-        try {
-          sound.release(); // expo-audio cleanup
-        } catch (e) {
-          console.log('🧹 Cleanup handled');
-        }
+      if (audioSource) {
+        console.log('🧹 Cleanup: clearing audio source');
+        setAudioSource(null);
       }
     };
-  }, [currentRecipe, hasStarted, sound]);
+  }, [currentRecipe, hasStarted, audioSource]);
 
   // Animate sound waves when playing
   useEffect(() => {
@@ -97,14 +96,10 @@ export default function HandsFreeCookingScreen() {
 
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
-      // Clean up existing sound
-      if (sound) {
-        try {
-          sound.release(); // expo-audio uses release() not unloadAsync()
-        } catch (e) {
-          console.log('🧹 Sound cleanup handled');
-        }
-        setSound(null);
+      // Clean up by clearing audio source
+      if (audioSource) {
+        console.log('🧹 Clearing previous audio source');
+        setAudioSource(null);
       }
 
       // Save base64 audio to a temporary file 
@@ -125,27 +120,23 @@ export default function HandsFreeCookingScreen() {
 
       // Verify file was created
       const fileInfo = await FileSystem.getInfoAsync(audioFileUri);
-      console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.size);
+      console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.exists ? (fileInfo as any).size : 'N/A');
       
-      if (!fileInfo.exists || !fileInfo.size || fileInfo.size < 1000) {
+      if (!fileInfo.exists || (fileInfo.exists && (!('size' in fileInfo) || fileInfo.size < 1000))) {
         throw new Error('Audio file was not created properly or is too small');
       }
       
       console.log('🔊 Using pure expo-audio (no expo-av dependencies)...');
 
-      console.log('🔊 Creating expo-audio player...');
+      console.log('🔊 Using useAudioPlayer hook...');
 
-      // Create audio player using PURE expo-audio API  
-      const player = createAudioPlayer({ uri: audioFileUri });
-      setSound(player);
-      console.log('🎵 PURE expo-audio player created successfully');
+      // Set audio source to trigger useAudioPlayer hook
+      setAudioSource({ uri: audioFileUri });
       
-      // Log detailed player info for debugging
-      console.log('🎧 Player details:', {
-        uri: audioFileUri,
-        player: typeof player,
-        methods: Object.getOwnPropertyNames(player)
-      });
+      console.log('🎵 Audio source set for useAudioPlayer hook');
+      
+      // Give the hook time to initialize
+      await new Promise(resolve => setTimeout(resolve, 200));
 
       // Monitor playback state with detailed debugging
       const checkPlaybackStatus = () => {
@@ -330,8 +321,8 @@ export default function HandsFreeCookingScreen() {
   };
 
   const handlePause = async () => {
-    if (sound && isPlaying) {
-      await sound.pauseAsync();
+    if (player && isPlaying) {
+      player.pause();
       setIsPlaying(false);
       console.log('🎵 Audio paused');
     }
