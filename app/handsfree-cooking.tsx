@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { useAudioPlayer } from 'expo-audio';
+import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -90,8 +91,30 @@ export default function HandsFreeCookingScreen() {
     waveAnimations.forEach(anim => anim.setValue(0.2));
   };
 
+  // Configure iOS audio session for media playback
+  const configureAudioSession = async () => {
+    try {
+      console.log('🎵 Configuring audio session for media playback...');
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+        playsInSilentModeIOS: true, // This is key - play even when device is muted
+        shouldDuckAndroid: true,
+        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+        playThroughEarpieceAndroid: false,
+        staysActiveInBackground: false,
+      });
+      console.log('✅ Audio session configured successfully');
+    } catch (error) {
+      console.error('❌ Failed to configure audio session:', error);
+    }
+  };
+
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
+      // Configure audio session first (crucial for iOS)
+      await configureAudioSession();
+      
       // Save base64 audio to app documents directory (more reliable than cache)
       const audioFileUri = `${FileSystem.documentDirectory}audio_${Date.now()}.mp3`;
       
