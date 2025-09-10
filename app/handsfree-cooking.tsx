@@ -10,7 +10,6 @@ import {
   Platform,
 } from 'react-native';
 import { createAudioPlayer } from 'expo-audio';
-import { Audio } from 'expo-av'; // Still needed for setAudioModeAsync
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -132,31 +131,21 @@ export default function HandsFreeCookingScreen() {
         throw new Error('Audio file was not created properly or is too small');
       }
       
-      console.log('🔊 Setting up audio mode for speakers...');
-      
-      // AGGRESSIVE: Force audio through main speakers  
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: false, // Don't duck other audio
-        playThroughEarpieceAndroid: false,
-        staysActiveInBackground: false, // Focus on current session
-        // Force iOS category for voice content
-        ...(Platform.OS === 'ios' && {
-          iosCategory: 'AVAudioSessionCategoryPlayback',
-          iosCategoryMode: 'AVAudioSessionModeSpokenAudio', 
-          iosCategoryOptions: ['AVAudioSessionCategoryOptionDefaultToSpeaker']
-        })
-      });
-      
-      console.log('🔊 Aggressive speaker routing configured');
+      console.log('🔊 Using pure expo-audio (no expo-av dependencies)...');
 
       console.log('🔊 Creating expo-audio player...');
 
-      // Create audio player using the correct expo-audio API
+      // Create audio player using PURE expo-audio API  
       const player = createAudioPlayer({ uri: audioFileUri });
       setSound(player);
-      console.log('🎵 Audio player created successfully');
+      console.log('🎵 PURE expo-audio player created successfully');
+      
+      // Log detailed player info for debugging
+      console.log('🎧 Player details:', {
+        uri: audioFileUri,
+        player: typeof player,
+        methods: Object.getOwnPropertyNames(player)
+      });
 
       // Monitor playback state with detailed debugging
       const checkPlaybackStatus = () => {
