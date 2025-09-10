@@ -150,15 +150,31 @@ export default function HandsFreeCookingScreen() {
       // Start playback with static player
       console.log('▶️ Starting playback with static player...');
       await staticPlayer.play();
+      
+      // Debug player state immediately after play()
+      console.log('🔍 Player state right after play():', {
+        playing: staticPlayer.playing,
+        currentTime: staticPlayer.currentTime,
+        duration: staticPlayer.duration,
+        volume: staticPlayer.volume,
+        muted: staticPlayer.muted
+      });
+      
       console.log('✅ Audio playback started');
       setIsPlaying(true);
 
-      // Monitor playback completion with static player
+      // Monitor playback completion with better logic
       const monitorPlayback = () => {
-        if (staticPlayer.playing && staticPlayer.currentTime < staticPlayer.duration) {
-          setTimeout(monitorPlayback, 500);
-        } else if (staticPlayer.currentTime >= staticPlayer.duration || (!staticPlayer.playing && staticPlayer.currentTime > 0)) {
-          console.log('🎵 Audio playback finished');
+        console.log('🔍 Monitor check:', {
+          playing: staticPlayer.playing,
+          currentTime: staticPlayer.currentTime,
+          duration: staticPlayer.duration,
+          hasReachedEnd: staticPlayer.currentTime >= staticPlayer.duration - 0.1
+        });
+
+        // Only finish if we've actually reached the end of the audio
+        if (staticPlayer.currentTime >= staticPlayer.duration - 0.1) {
+          console.log('🎵 Audio playback finished (reached end)');
           setIsPlaying(false);
           
           // Clean up temp file
@@ -167,11 +183,14 @@ export default function HandsFreeCookingScreen() {
           setTimeout(() => {
             handleNext();
           }, 1000);
+        } else if (staticPlayer.currentTime < staticPlayer.duration) {
+          // Continue monitoring if we haven't reached the end
+          setTimeout(monitorPlayback, 500);
         }
       };
 
-      // Start monitoring after a delay
-      setTimeout(monitorPlayback, 1000);
+      // Start monitoring after a longer delay to let playback actually start
+      setTimeout(monitorPlayback, 2000);
 
     } catch (error: unknown) {
       console.error('❌ Failed to play audio:', error);
