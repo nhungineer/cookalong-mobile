@@ -20,34 +20,49 @@ interface Ingredient {
   unit: string;
 }
 
-interface TTSRequest {
-  text: string;
-  voiceConfig: {
-    languageCode: string;
-    name: string;
-    ssmlGender: 'FEMALE' | 'MALE';
-  };
-  audioConfig: {
-    audioEncoding: 'MP3' | 'OGG_OPUS';
-    speakingRate: number;
-    pitch: number;
+interface GeminiTTSRequest {
+  contents: [{
+    parts: [{
+      text: string;
+    }];
+  }];
+  generationConfig: {
+    responseModalities: ['AUDIO'];
+    speechConfig: {
+      voiceConfig: {
+        prebuiltVoiceConfig: {
+          voiceName: string;
+        };
+      };
+    };
   };
 }
 
-interface TTSResponse {
-  audioContent: string; // Base64 encoded audio
+interface GeminiTTSResponse {
+  candidates: [{
+    content: {
+      parts: [{
+        inlineData: {
+          mimeType: string;
+          data: string; // Base64 encoded audio
+        };
+      }];
+    };
+  }];
 }
 
 class TTSService {
   private apiKey: string;
-  private baseUrl = 'https://texttospeech.googleapis.com/v1/text:synthesize';
+  private baseUrl: string;
 
   constructor() {
-    this.apiKey = process.env.EXPO_PUBLIC_GOOGLE_CLOUD_TTS_API_KEY || '';
+    this.apiKey = process.env.EXPO_PUBLIC_GEMINI_DEV_API_KEY || '';
+    this.baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent`;
+    
     if (!this.apiKey) {
-      console.warn('⚠️ Google Cloud TTS API key not found');
+      console.warn('⚠️ Gemini API key not found');
     } else {
-      console.log('✅ Found Google Cloud TTS API key');
+      console.log('✅ Found Gemini API key for TTS');
     }
   }
 
@@ -127,17 +142,24 @@ class TTSService {
         nextStep
       );
 
-      const request: TTSRequest = {
-        text,
-        voiceConfig: {
-          languageCode: 'en-AU', // Australian English
-          name: 'en-AU-Standard-A', // Female voice
-          ssmlGender: 'FEMALE'
-        },
-        audioConfig: {
-          audioEncoding: 'MP3',
-          speakingRate: 0.9, // Slightly slower for clarity
-          pitch: 0.0
+      // Add voice instructions for Australian English female voice
+      const promptWithVoice = `Please read this cooking instruction in a clear, friendly Australian English female voice at a slightly slower pace for clarity: "${text}"`;
+
+      const request: GeminiTTSRequest = {
+        contents: [{
+          parts: [{
+            text: promptWithVoice
+          }]
+        }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: 'Kore' // Default female voice
+              }
+            }
+          }
         }
       };
 
@@ -145,16 +167,23 @@ class TTSService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey,
         },
         body: JSON.stringify(request)
       });
 
       if (!response.ok) {
-        throw new Error(`TTS API error: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
-      const data: TTSResponse = await response.json();
-      return data.audioContent;
+      const data: GeminiTTSResponse = await response.json();
+      
+      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
+        throw new Error('No audio data received from Gemini TTS');
+      }
+
+      return data.candidates[0].content.parts[0].inlineData.data;
     } catch (error) {
       console.error('Error generating step audio:', error);
       throw error;
@@ -165,17 +194,24 @@ class TTSService {
     try {
       const text = this.createIngredientsAudio(recipe);
 
-      const request: TTSRequest = {
-        text,
-        voiceConfig: {
-          languageCode: 'en-AU',
-          name: 'en-AU-Standard-A',
-          ssmlGender: 'FEMALE'
-        },
-        audioConfig: {
-          audioEncoding: 'MP3',
-          speakingRate: 0.9,
-          pitch: 0.0
+      // Add voice instructions for Australian English female voice
+      const promptWithVoice = `Please read this ingredients list in a clear, friendly Australian English female voice at a slightly slower pace for clarity: "${text}"`;
+
+      const request: GeminiTTSRequest = {
+        contents: [{
+          parts: [{
+            text: promptWithVoice
+          }]
+        }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: 'Kore' // Default female voice
+              }
+            }
+          }
         }
       };
 
@@ -183,16 +219,23 @@ class TTSService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey,
         },
         body: JSON.stringify(request)
       });
 
       if (!response.ok) {
-        throw new Error(`TTS API error: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
-      const data: TTSResponse = await response.json();
-      return data.audioContent;
+      const data: GeminiTTSResponse = await response.json();
+      
+      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
+        throw new Error('No audio data received from Gemini TTS');
+      }
+
+      return data.candidates[0].content.parts[0].inlineData.data;
     } catch (error) {
       console.error('Error generating ingredients audio:', error);
       throw error;
