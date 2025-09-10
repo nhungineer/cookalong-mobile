@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
 import TTSService from '@/services/ttsService';
+import AudioDebugger from '@/utils/audioDebug';
 
 type CookingPhase = 'overview' | 'ingredients' | 'cooking';
 
@@ -232,6 +233,10 @@ export default function HandsFreeCookingScreen() {
       
       const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
       setCurrentAudio(overviewAudio);
+      
+      // 🐛 DEBUG: Save audio file for manual testing
+      console.log('💾 Debug: Saving overview audio file...');
+      await AudioDebugger.saveCustomAudio(overviewAudio, `overview_${Date.now()}`);
       
       console.log('✅ Overview audio generated, starting playback...');
       setIsGeneratingAudio(false);
@@ -516,6 +521,19 @@ export default function HandsFreeCookingScreen() {
           <Ionicons name="play-forward" size={20} color="white" />
           <Text style={styles.controlButtonText}>Next</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.controlButton, styles.debugButton]}
+          onPress={async () => {
+            console.log('🐛 Debug: Saving all cached audio files...');
+            const savedFiles = await AudioDebugger.saveAllCachedAudio();
+            await AudioDebugger.listDebugFiles();
+            Alert.alert('Debug Audio', `Saved ${savedFiles.length} audio files. Check console for paths.`);
+          }}
+        >
+          <Ionicons name="bug" size={20} color="white" />
+          <Text style={styles.controlButtonText}>Debug</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -650,6 +668,9 @@ const styles = StyleSheet.create({
   },
   nextButton: {
     backgroundColor: '#4CAF50',
+  },
+  debugButton: {
+    backgroundColor: '#FF6B35',
   },
   controlButtonText: {
     color: 'white',
