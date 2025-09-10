@@ -27,9 +27,14 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  // Use expo-audio with static source management
-  const [currentAudioUri, setCurrentAudioUri] = useState<string | null>(null);
-  const player = useAudioPlayer(currentAudioUri);
+  // Use expo-audio with file-based approach
+  const [audioFile, setAudioFile] = useState<{ uri: string } | null>(null);
+  const player = useAudioPlayer(audioFile);
+  
+  // Update player ref when player changes
+  useEffect(() => {
+    console.log('🔧 Player object updated:', !!player);
+  }, [player]);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -48,9 +53,9 @@ export default function HandsFreeCookingScreen() {
 
     // Cleanup audio on unmount
     return () => {
-      if (currentAudioUri) {
-        console.log('🧹 Cleanup: clearing audio URI');
-        setCurrentAudioUri(null);
+      if (audioFile) {
+        console.log('🧹 Cleanup: clearing audio file');
+        setAudioFile(null);
       }
     };
   }, [currentRecipe, hasStarted]);
@@ -96,8 +101,8 @@ export default function HandsFreeCookingScreen() {
 
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
-      // Save base64 audio to a temporary file 
-      const audioFileUri = `${FileSystem.documentDirectory}temp_audio_${Date.now()}.mp3`;
+      // Save base64 audio to app documents directory (more reliable than cache)
+      const audioFileUri = `${FileSystem.documentDirectory}audio_${Date.now()}.mp3`;
       
       // Debug: Check base64 data
       console.log('🔍 Base64 audio length:', base64Audio.length);
@@ -123,27 +128,50 @@ export default function HandsFreeCookingScreen() {
       console.log('🔊 Using expo-audio useAudioPlayer...');
 
       // Clear previous audio first
-      if (currentAudioUri) {
-        console.log('🧹 Clearing previous audio URI');
-        setCurrentAudioUri(null);
-        // Wait a moment for cleanup
-        await new Promise(resolve => setTimeout(resolve, 200));
+      if (audioFile) {
+        console.log('🧹 Clearing previous audio file');
+        setAudioFile(null);
+        // Wait for cleanup
+        await new Promise(resolve => setTimeout(resolve, 500));
       }
 
-      // Set new audio URI - this will trigger useAudioPlayer to load it
-      console.log('🎵 Setting new audio URI...');
-      setCurrentAudioUri(audioFileUri);
+      // Set new audio file - this will trigger useAudioPlayer to create new player
+      console.log('🎵 Setting new audio file...');
+      const audioSource = { uri: audioFileUri };
+      setAudioFile(audioSource);
       
-      // Wait for audio to be loaded by useAudioPlayer
-      await new Promise(resolve => setTimeout(resolve, 800));
+      // Give useAudioPlayer time to initialize with new source
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Validate player exists and is ready
+      if (!player) {
+        throw new Error('Audio player not initialized');
+      }
+
+      // Wait for player to have valid duration (indicates full loading)
+      let attempts = 0;
+      while (player.duration === 0 && attempts < 15) {
+        console.log(`⏳ Waiting for audio to load... attempt ${attempts + 1}, duration: ${player.duration}`);
+        await new Promise(resolve => setTimeout(resolve, 400));
+        attempts++;
+      }
 
       // Verify player is ready
       console.log('🔍 Player state before play:', {
+        playerExists: !!player,
         playing: player.playing,
         duration: player.duration,
         currentTime: player.currentTime,
-        hasAudioUri: !!currentAudioUri
+        hasAudioFile: !!audioFile,
+        isLoaded: player.duration > 0
       });
+
+      if (player.duration === 0) {
+        throw new Error('Audio failed to load properly - duration is 0');
+      }
+
+      // Extra delay to ensure native player is fully ready
+      await new Promise(resolve => setTimeout(resolve, 800));
 
       // Start playback
       console.log('▶️ Starting playback...');
@@ -153,9 +181,9 @@ export default function HandsFreeCookingScreen() {
 
       // Monitor playback completion
       const monitorPlayback = () => {
-        if (player.playing && player.currentTime < player.duration) {
+        if (player && player.playing && player.currentTime < player.duration) {
           setTimeout(monitorPlayback, 500);
-        } else if (player.currentTime >= player.duration || (!player.playing && player.currentTime > 0)) {
+        } else if (player && (player.currentTime >= player.duration || (!player.playing && player.currentTime > 0))) {
           console.log('🎵 Audio playback finished');
           setIsPlaying(false);
           
