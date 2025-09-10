@@ -37,7 +37,8 @@ export default function HandsFreeCookingScreen() {
 
   useEffect(() => {
     if (!currentRecipe) {
-      router.back();
+      // Use replace instead of back to avoid navigation mounting issues
+      router.replace('/');
       return;
     }
     
