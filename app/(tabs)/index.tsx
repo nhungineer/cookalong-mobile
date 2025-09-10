@@ -153,9 +153,120 @@ export default function CookScreen() {
   };
 
   const handlePickSampleRecipe = () => {
+    // Sample recipe data for testing TTS and hands-free cooking
+    const sampleRecipe = {
+      id: `sample_recipe_${Date.now()}`,
+      title: "Classic Chocolate Chip Cookies",
+      originalText: "Sample recipe for testing hands-free cooking functionality",
+      processedSteps: [
+        {
+          id: "step_1",
+          instruction: "Preheat your oven to 375 degrees Fahrenheit and line two baking sheets with parchment paper.",
+          subActions: ["Preheat oven to 375°F", "Line baking sheets with parchment paper"],
+          estimatedTime: 5,
+          hasTimer: true,
+          timerDuration: 300, // 5 minutes for oven preheating
+          safetyWarnings: ["Use oven mitts when handling hot surfaces"]
+        },
+        {
+          id: "step_2", 
+          instruction: "In a large bowl, cream together the softened butter with both granulated and brown sugars until light and fluffy, about 3 to 4 minutes.",
+          subActions: ["Cream butter and sugars together", "Mix until light and fluffy"],
+          estimatedTime: 4,
+          hasTimer: true,
+          timerDuration: 240, // 4 minutes
+          safetyWarnings: []
+        },
+        {
+          id: "step_3",
+          instruction: "Beat in the eggs one at a time, then add vanilla extract and mix until well combined.",
+          subActions: ["Add eggs one at a time", "Add vanilla extract", "Mix until combined"],
+          estimatedTime: 2,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: []
+        },
+        {
+          id: "step_4",
+          instruction: "In a separate bowl, whisk together flour, baking soda, and salt.",
+          subActions: ["Whisk flour, baking soda, and salt together"],
+          estimatedTime: 1,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: []
+        },
+        {
+          id: "step_5",
+          instruction: "Gradually add the dry ingredients to the wet ingredients, mixing until just combined. Don't overmix.",
+          subActions: ["Gradually add dry ingredients", "Mix until just combined"],
+          estimatedTime: 2,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: ["Don't overmix the dough"]
+        },
+        {
+          id: "step_6",
+          instruction: "Fold in the chocolate chips until evenly distributed throughout the dough.",
+          subActions: ["Fold in chocolate chips", "Distribute evenly"],
+          estimatedTime: 1,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: []
+        },
+        {
+          id: "step_7",
+          instruction: "Drop rounded tablespoons of dough onto the prepared baking sheets, spacing them about 2 inches apart.",
+          subActions: ["Drop dough onto baking sheets", "Space 2 inches apart"],
+          estimatedTime: 5,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: []
+        },
+        {
+          id: "step_8",
+          instruction: "Bake for 9 to 11 minutes, until the edges are golden brown but centers still look slightly underbaked.",
+          subActions: ["Bake cookies", "Check for golden brown edges"],
+          estimatedTime: 10,
+          hasTimer: true,
+          timerDuration: 600, // 10 minutes
+          safetyWarnings: ["Use oven mitts", "Watch carefully to prevent burning"]
+        },
+        {
+          id: "step_9",
+          instruction: "Let cookies cool on the baking sheet for 5 minutes, then transfer to a wire rack to cool completely.",
+          subActions: ["Cool on baking sheet for 5 minutes", "Transfer to wire rack"],
+          estimatedTime: 5,
+          hasTimer: true,
+          timerDuration: 300, // 5 minutes
+          safetyWarnings: ["Cookies will be very hot"]
+        }
+      ],
+      ingredients: [
+        { name: "butter", amount: "1", unit: "cup", physicalState: "raw" as const },
+        { name: "granulated sugar", amount: "3/4", unit: "cup", physicalState: "raw" as const },
+        { name: "brown sugar", amount: "3/4", unit: "cup", physicalState: "raw" as const },
+        { name: "large eggs", amount: "2", unit: "whole", physicalState: "raw" as const },
+        { name: "vanilla extract", amount: "2", unit: "teaspoon", physicalState: "raw" as const },
+        { name: "all-purpose flour", amount: "2 1/4", unit: "cups", physicalState: "raw" as const },
+        { name: "baking soda", amount: "1", unit: "teaspoon", physicalState: "raw" as const },
+        { name: "salt", amount: "1", unit: "teaspoon", physicalState: "raw" as const },
+        { name: "chocolate chips", amount: "2", unit: "cups", physicalState: "raw" as const }
+      ],
+      totalTime: 35,
+      difficulty: "beginner" as const,
+      servings: 36
+    };
+
+    console.log('📝 Loading sample recipe for testing...');
+    setRecipe(sampleRecipe);
+    
     Alert.alert(
-      'Sample Recipes', 
-      'Sample recipes feature will be added in the next iteration!'
+      'Sample Recipe Loaded!', 
+      'Chocolate Chip Cookies recipe loaded. You can now test hands-free cooking with TTS audio.',
+      [
+        { text: 'Test Hands-Free Cooking', onPress: () => router.push('/handsfree-cooking') },
+        { text: 'Stay on Home', style: 'cancel' }
+      ]
     );
   };
 
@@ -226,7 +337,7 @@ export default function CookScreen() {
 
               <TouchableOpacity style={styles.secondaryButton} onPress={handlePickSampleRecipe}>
                 <Ionicons name="book" size={24} color="#007AFF" style={styles.buttonIcon} />
-                <Text style={styles.secondaryButtonText}>Try Sample Recipe</Text>
+                <Text style={styles.secondaryButtonText}>Load Sample Recipe</Text>
               </TouchableOpacity>
             </View>
 
