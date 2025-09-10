@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
@@ -42,7 +43,7 @@ export default function HandsFreeCookingScreen() {
       generateAndPlayOverview();
     }
 
-    // Cleanup sound on unmount
+    // Cleanup audio on unmount
     return () => {
       if (sound) {
         sound.unloadAsync();
@@ -91,40 +92,66 @@ export default function HandsFreeCookingScreen() {
 
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
-      // Unload any existing sound
+      // Clean up existing sound
       if (sound) {
         await sound.unloadAsync();
       }
 
-      // Create audio URI from base64
-      const audioUri = `data:audio/mp3;base64,${base64Audio}`;
+      // Save base64 audio to a temporary file 
+      const audioFileUri = `${FileSystem.documentDirectory}temp_audio.mp3`;
+      
+      console.log('🔊 Saving audio to file...');
+      await FileSystem.writeAsStringAsync(audioFileUri, base64Audio, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
       
       console.log('🔊 Loading and playing audio...');
+      
+      // Request audio permissions
+      const { granted } = await Audio.requestPermissionsAsync();
+      if (!granted) {
+        Alert.alert('Permission Required', 'Audio permission is required to play cooking instructions.');
+        return;
+      }
+
+      // Set audio mode for playback
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: true,
+        playThroughEarpieceAndroid: false,
+        staysActiveInBackground: true,
+      });
+
+      // Create sound from file
       const { sound: newSound } = await Audio.Sound.createAsync(
-        { uri: audioUri },
+        { uri: audioFileUri },
         { shouldPlay: true }
       );
       
       setSound(newSound);
       setIsPlaying(true);
 
-      // Listen for playback status
+      // Listen for playback completion
       newSound.setOnPlaybackStatusUpdate((status) => {
-        if (status.isLoaded) {
-          if (status.didJustFinish) {
-            console.log('🎵 Audio playback finished');
-            setIsPlaying(false);
-            setTimeout(() => {
-              handleNext();
-            }, 1000);
-          }
+        if (status.isLoaded && status.didJustFinish) {
+          console.log('🎵 Audio playback finished');
+          setIsPlaying(false);
+          
+          // Clean up temp file
+          FileSystem.deleteAsync(audioFileUri, { idempotent: true });
+          
+          setTimeout(() => {
+            handleNext();
+          }, 1000);
         }
       });
 
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('❌ Failed to play audio:', error);
       setIsPlaying(false);
-      Alert.alert('Playback Error', 'Failed to play audio. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      Alert.alert('Playback Error', `Audio playback failed: ${errorMessage}`);
     }
   };
 
