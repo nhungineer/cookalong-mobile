@@ -171,12 +171,29 @@ export default function HandsFreeCookingScreen() {
         }
       };
 
-      // Now play
+      // Now play with proper error handling
       console.log('▶️ Starting playback with expo-audio...');
-      player.play();
-      setIsPlaying(true);
       
-      console.log('🔊 Audio should now be playing through speakers with expo-audio!');
+      try {
+        await player.play();
+        console.log('✅ player.play() completed successfully');
+        setIsPlaying(true);
+        
+        // Verify playback actually started
+        setTimeout(() => {
+          console.log('🔍 Checking if playback really started:', {
+            playing: player.playing,
+            currentTime: player.currentTime,
+            duration: player.duration
+          });
+        }, 100);
+        
+      } catch (playError) {
+        console.error('❌ player.play() failed:', playError);
+        throw new Error(`Playback failed: ${playError}`);
+      }
+      
+      console.log('🔊 Audio play() command sent to expo-audio!');
       
       // Start monitoring playback
       setTimeout(checkPlaybackStatus, 1000);
