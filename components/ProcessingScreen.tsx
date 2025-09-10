@@ -11,7 +11,7 @@ interface ProcessingStep {
 }
 
 export default function ProcessingScreen() {
-  const { currentRecipe } = useCookingStore();
+  const { currentRecipe, isProcessingImage } = useCookingStore();
   const [progress, setProgress] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
@@ -59,11 +59,18 @@ export default function ProcessingScreen() {
           currentStep++;
         } else {
           clearInterval(stepInterval);
-          // Processing complete
-          setTimeout(() => {
-            setIsComplete(true);
-            setProgress(100);
-          }, 500);
+          // Processing complete - wait for recipe to be available
+          const checkForRecipe = () => {
+            if (!isProcessingImage && currentRecipe) {
+              setIsComplete(true);
+              setProgress(100);
+            } else {
+              // Check again in 100ms
+              setTimeout(checkForRecipe, 100);
+            }
+          };
+          
+          setTimeout(checkForRecipe, 500);
         }
       }, stepDuration);
     };
