@@ -75,6 +75,10 @@ interface CookingState {
   timers: Timer[];
   activeTimerCount: number;
   
+  // Audio management
+  stepAudioCache: Record<string, string>; // stepId -> base64 audio data
+  isGeneratingAudio: boolean;
+  
   // Voice & interaction
   voiceSession: VoiceSession;
   isAppPaused: boolean;
@@ -102,6 +106,12 @@ interface CookingState {
   updateTimer: (timerId: string, updates: Partial<Timer>) => void;
   pauseAllTimers: () => void;
   resumeAllTimers: () => void;
+  
+  // Audio management
+  cacheStepAudio: (stepId: string, audioData: string) => void;
+  getStepAudio: (stepId: string) => string | null;
+  setGeneratingAudio: (isGenerating: boolean) => void;
+  clearAudioCache: () => void;
   
   // Voice interaction
   setVoiceListening: (listening: boolean) => void;
@@ -136,6 +146,8 @@ export const useCookingStore = create<CookingState>((set, get) => ({
       conditionalBranches: {},
       timers: [],
       activeTimerCount: 0,
+      stepAudioCache: {},
+      isGeneratingAudio: false,
       voiceSession: {
         isListening: false,
         isProcessingCommand: false,
@@ -227,6 +239,20 @@ export const useCookingStore = create<CookingState>((set, get) => ({
         activeTimerCount: state.timers.length,
       })),
 
+      // Audio management
+      cacheStepAudio: (stepId, audioData) => set((state) => ({
+        stepAudioCache: { ...state.stepAudioCache, [stepId]: audioData },
+      })),
+      
+      getStepAudio: (stepId) => {
+        const state = get();
+        return state.stepAudioCache[stepId] || null;
+      },
+      
+      setGeneratingAudio: (isGenerating) => set({ isGeneratingAudio: isGenerating }),
+      
+      clearAudioCache: () => set({ stepAudioCache: {} }),
+
       // Voice interaction
       setVoiceListening: (listening) => set((state) => ({
         voiceSession: { ...state.voiceSession, isListening: listening },
@@ -291,6 +317,8 @@ export const useCookingStore = create<CookingState>((set, get) => ({
         conditionalBranches: {},
         timers: [],
         activeTimerCount: 0,
+        stepAudioCache: {},
+        isGeneratingAudio: false,
         isAppPaused: false,
         emergencyMode: false,
         showCamera: false,
