@@ -29,9 +29,7 @@ export default function HandsFreeCookingScreen() {
   const [hasStarted, setHasStarted] = useState(false);
   // Use the recommended useAudioPlayer hook with proper source management
   const [audioSource, setAudioSource] = useState<{ uri: string } | null>(null);
-  const player = useAudioPlayer(audioSource, {
-    shouldPlay: false, // Don't auto-play when source changes
-  });
+  const player = useAudioPlayer(audioSource);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
