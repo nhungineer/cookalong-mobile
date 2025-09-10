@@ -1,8 +1,10 @@
 import * as FileSystem from 'expo-file-system';
+import { Platform } from 'react-native';
 import { useCookingStore } from '@/store/cookingStore';
 
 /**
  * Debug utility to save cached audio files as MP3s for manual testing
+ * Works on both native and web platforms
  */
 class AudioDebugger {
   private debugDir: string;
@@ -13,13 +15,51 @@ class AudioDebugger {
   }
 
   /**
-   * Initialize debug directory
+   * Initialize debug directory (native only)
    */
   private async ensureDebugDir(): Promise<void> {
+    if (Platform.OS === 'web') {
+      console.log('🌐 Web mode: Skipping directory creation');
+      return;
+    }
+
     const dirInfo = await FileSystem.getInfoAsync(this.debugDir);
     if (!dirInfo.exists) {
       await FileSystem.makeDirectoryAsync(this.debugDir, { intermediates: true });
       console.log('📁 Created audio debug directory:', this.debugDir);
+    }
+  }
+
+  /**
+   * Download file in browser (web only)
+   */
+  private downloadInBrowser(base64Data: string, filename: string): void {
+    try {
+      // Convert base64 to blob
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'audio/mp3' });
+      
+      // Create download link
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filename}.mp3`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      console.log(`💾 Browser download triggered: ${filename}.mp3`);
+      console.log(`📏 File size: ${base64Data.length} base64 chars (~${Math.round(base64Data.length * 0.75 / 1024)}KB)`);
+    } catch (error) {
+      console.error('❌ Browser download error:', error);
     }
   }
 
@@ -40,8 +80,6 @@ class AudioDebugger {
    */
   async saveAudioFile(stepId: string): Promise<string | null> {
     try {
-      await this.ensureDebugDir();
-
       const { stepAudioCache, getStepAudio } = useCookingStore.getState();
       const audioData = getStepAudio(stepId);
 
@@ -55,18 +93,25 @@ class AudioDebugger {
       
       // Create filename with timestamp for uniqueness
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const filename = `step_${stepId}_${timestamp}.mp3`;
-      const filePath = `${this.debugDir}${filename}`;
+      const filename = `step_${stepId}_${timestamp}`;
 
-      // Write the base64 data as binary MP3 file
-      await FileSystem.writeAsStringAsync(filePath, base64Audio, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      if (Platform.OS === 'web') {
+        this.downloadInBrowser(base64Audio, filename);
+        return `browser_download:${filename}.mp3`;
+      } else {
+        await this.ensureDebugDir();
+        const filePath = `${this.debugDir}${filename}.mp3`;
 
-      console.log(`🎵 Audio file saved: ${filePath}`);
-      console.log(`📏 File size: ${base64Audio.length} base64 chars (~${Math.round(base64Audio.length * 0.75 / 1024)}KB)`);
-      
-      return filePath;
+        // Write the base64 data as binary MP3 file
+        await FileSystem.writeAsStringAsync(filePath, base64Audio, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        console.log(`🎵 Audio file saved: ${filePath}`);
+        console.log(`📏 File size: ${base64Audio.length} base64 chars (~${Math.round(base64Audio.length * 0.75 / 1024)}KB)`);
+        
+        return filePath;
+      }
     } catch (error) {
       console.error('❌ Error saving audio file:', error);
       return null;
@@ -114,19 +159,24 @@ class AudioDebugger {
    */
   async saveCustomAudio(base64Data: string, filename: string): Promise<string | null> {
     try {
-      await this.ensureDebugDir();
-      
-      const filePath = `${this.debugDir}${filename}.mp3`;
-      
-      // Write the base64 data as binary MP3 file
-      await FileSystem.writeAsStringAsync(filePath, base64Data, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      if (Platform.OS === 'web') {
+        this.downloadInBrowser(base64Data, filename);
+        return `browser_download:${filename}.mp3`;
+      } else {
+        await this.ensureDebugDir();
+        
+        const filePath = `${this.debugDir}${filename}.mp3`;
+        
+        // Write the base64 data as binary MP3 file
+        await FileSystem.writeAsStringAsync(filePath, base64Data, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
 
-      console.log(`🎵 Custom audio file saved: ${filePath}`);
-      console.log(`📏 File size: ${base64Data.length} base64 chars (~${Math.round(base64Data.length * 0.75 / 1024)}KB)`);
-      
-      return filePath;
+        console.log(`🎵 Custom audio file saved: ${filePath}`);
+        console.log(`📏 File size: ${base64Data.length} base64 chars (~${Math.round(base64Data.length * 0.75 / 1024)}KB)`);
+        
+        return filePath;
+      }
     } catch (error) {
       console.error('❌ Error saving custom audio file:', error);
       return null;
@@ -153,6 +203,11 @@ class AudioDebugger {
    */
   async listDebugFiles(): Promise<void> {
     try {
+      if (Platform.OS === 'web') {
+        console.log('🌐 Web mode: Files are downloaded to your Downloads folder');
+        return;
+      }
+
       const dirInfo = await FileSystem.getInfoAsync(this.debugDir);
       if (!dirInfo.exists) {
         console.log('📭 No debug directory found');
