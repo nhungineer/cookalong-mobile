@@ -59,11 +59,20 @@ export default function ProcessingScreen() {
           currentStep++;
         } else {
           clearInterval(stepInterval);
-          // Processing complete - show completion after animation
-          setTimeout(() => {
-            setIsComplete(true);
-            setProgress(100);
-          }, 500);
+          // Processing animation complete - now wait for actual recipe data
+          setProgress(100);
+          
+          const waitForRecipe = () => {
+            if (currentRecipe && !isProcessingImage) {
+              setIsComplete(true);
+            } else {
+              // Check again in 200ms
+              setTimeout(waitForRecipe, 200);
+            }
+          };
+          
+          // Start checking for recipe after a brief delay
+          setTimeout(waitForRecipe, 300);
         }
       }, stepDuration);
     };
@@ -77,17 +86,8 @@ export default function ProcessingScreen() {
   }, []);
 
   const handleReviewRecipe = () => {
-    // Only navigate if we have a recipe, otherwise wait
-    if (currentRecipe) {
-      router.push('/recipeReview');
-    } else {
-      // Wait for recipe and try again
-      setTimeout(() => {
-        if (currentRecipe) {
-          router.push('/recipeReview');
-        }
-      }, 500);
-    }
+    // Recipe should always be available when button is shown
+    router.push('/recipeReview');
   };
 
   const handleStartCooking = () => {
@@ -130,6 +130,8 @@ export default function ProcessingScreen() {
       <Text style={styles.statusMessage}>
         {isComplete 
           ? 'Extraction completed' 
+          : progress === 100 
+          ? 'Finalizing recipe data...' 
           : 'Hold on a second while I\'m processing\nyour photo'
         }
       </Text>
