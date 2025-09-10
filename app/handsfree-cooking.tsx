@@ -27,14 +27,8 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  // Use expo-audio with file-based approach
-  const [audioFile, setAudioFile] = useState<{ uri: string } | null>(null);
-  const player = useAudioPlayer(audioFile);
-  
-  // Update player ref when player changes
-  useEffect(() => {
-    console.log('🔧 Player object updated:', !!player);
-  }, [player]);
+  // Create static player once - DO NOT recreate it
+  const staticPlayer = useAudioPlayer(null);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -53,10 +47,7 @@ export default function HandsFreeCookingScreen() {
 
     // Cleanup audio on unmount
     return () => {
-      if (audioFile) {
-        console.log('🧹 Cleanup: clearing audio file');
-        setAudioFile(null);
-      }
+      console.log('🧹 Cleanup: component unmounting');
     };
   }, [currentRecipe, hasStarted]);
 
@@ -125,65 +116,48 @@ export default function HandsFreeCookingScreen() {
         throw new Error('Audio file was not created properly or is too small');
       }
       
-      console.log('🔊 Using expo-audio useAudioPlayer...');
+      console.log('🔊 Using static audio player (no recreation)...');
 
-      // Clear previous audio first
-      if (audioFile) {
-        console.log('🧹 Clearing previous audio file');
-        setAudioFile(null);
-        // Wait for cleanup
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-
-      // Set new audio file - this will trigger useAudioPlayer to create new player
-      console.log('🎵 Setting new audio file...');
-      const audioSource = { uri: audioFileUri };
-      setAudioFile(audioSource);
+      // Use the static player - don't recreate it!
+      console.log('🎵 Loading audio into static player...');
       
-      // Give useAudioPlayer time to initialize with new source
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Load the audio file into the existing player
+      await staticPlayer.replace({ uri: audioFileUri });
+      
+      // Wait for audio to load
+      console.log('⏳ Waiting for audio to load...');
+      await new Promise(resolve => setTimeout(resolve, 1500));
 
-      // Validate player exists and is ready
-      if (!player) {
-        throw new Error('Audio player not initialized');
-      }
-
-      // Wait for player to have valid duration (indicates full loading)
+      // Wait for player to have valid duration
       let attempts = 0;
-      while (player.duration === 0 && attempts < 15) {
-        console.log(`⏳ Waiting for audio to load... attempt ${attempts + 1}, duration: ${player.duration}`);
-        await new Promise(resolve => setTimeout(resolve, 400));
+      while (staticPlayer.duration === 0 && attempts < 10) {
+        console.log(`⏳ Loading attempt ${attempts + 1}, duration: ${staticPlayer.duration}`);
+        await new Promise(resolve => setTimeout(resolve, 500));
         attempts++;
       }
 
       // Verify player is ready
-      console.log('🔍 Player state before play:', {
-        playerExists: !!player,
-        playing: player.playing,
-        duration: player.duration,
-        currentTime: player.currentTime,
-        hasAudioFile: !!audioFile,
-        isLoaded: player.duration > 0
+      console.log('🔍 Static player state before play:', {
+        duration: staticPlayer.duration,
+        currentTime: staticPlayer.currentTime,
+        isLoaded: staticPlayer.duration > 0
       });
 
-      if (player.duration === 0) {
-        throw new Error('Audio failed to load properly - duration is 0');
+      if (staticPlayer.duration === 0) {
+        throw new Error('Audio failed to load - duration is 0');
       }
 
-      // Extra delay to ensure native player is fully ready
-      await new Promise(resolve => setTimeout(resolve, 800));
-
-      // Start playback
-      console.log('▶️ Starting playback...');
-      await player.play();
+      // Start playback with static player
+      console.log('▶️ Starting playback with static player...');
+      await staticPlayer.play();
       console.log('✅ Audio playback started');
       setIsPlaying(true);
 
-      // Monitor playback completion
+      // Monitor playback completion with static player
       const monitorPlayback = () => {
-        if (player && player.playing && player.currentTime < player.duration) {
+        if (staticPlayer.playing && staticPlayer.currentTime < staticPlayer.duration) {
           setTimeout(monitorPlayback, 500);
-        } else if (player && (player.currentTime >= player.duration || (!player.playing && player.currentTime > 0))) {
+        } else if (staticPlayer.currentTime >= staticPlayer.duration || (!staticPlayer.playing && staticPlayer.currentTime > 0)) {
           console.log('🎵 Audio playback finished');
           setIsPlaying(false);
           
@@ -331,8 +305,8 @@ export default function HandsFreeCookingScreen() {
   };
 
   const handlePause = async () => {
-    if (player && isPlaying) {
-      await player.pause();
+    if (staticPlayer && isPlaying) {
+      await staticPlayer.pause();
       setIsPlaying(false);
       console.log('🎵 Audio paused');
     }
@@ -351,7 +325,7 @@ export default function HandsFreeCookingScreen() {
         id: "test-recipe",
         title: "TTS Test Recipe",
         description: "Testing audio generation",
-        difficulty: "beginner",
+        difficulty: "beginner" as const,
         processedSteps: [{ 
           id: "step-1", 
           instruction: "This is a test cooking step for audio generation", 
