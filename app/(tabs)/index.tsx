@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Alert, Platform } from 'react
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useCookingStore } from '@/store/cookingStore';
 import CameraViewComponent from '@/components/CameraView';
 import { ThemedText } from '@/components/ThemedText';
@@ -102,6 +103,42 @@ export default function CookScreen() {
     showCameraView();
   };
 
+  const handleUploadRecipe = async () => {
+    try {
+      // Request media library permissions
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permission Required',
+          'Please allow access to your photo library to upload recipe images.'
+        );
+        return;
+      }
+
+      // Launch image picker
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.8,
+        exif: false,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const imageUri = result.assets[0].uri;
+        console.log('Image selected from library:', imageUri);
+        
+        // Use the same processing logic as camera
+        await handlePhotoTaken(imageUri);
+      }
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert(
+        'Upload Error',
+        'Failed to upload image. Please try again.'
+      );
+    }
+  };
+
   const handlePickSampleRecipe = () => {
     Alert.alert(
       'Sample Recipes', 
@@ -163,6 +200,15 @@ export default function CookScreen() {
                 <Text style={styles.primaryButtonText}>
                   {isProcessingImage ? 'Processing...' : 'Capture Recipe'}
                 </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={[styles.uploadButton, isProcessingImage && styles.disabledButton]} 
+                onPress={handleUploadRecipe}
+                disabled={isProcessingImage}
+              >
+                <Ionicons name="cloud-upload" size={24} color="#007AFF" style={styles.buttonIcon} />
+                <Text style={styles.uploadButtonText}>Upload Recipe</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.secondaryButton} onPress={handlePickSampleRecipe}>
@@ -286,6 +332,23 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: 'white',
     fontSize: 18,
+    fontWeight: '600',
+  },
+  uploadButton: {
+    backgroundColor: '#F0F8FF',
+    borderWidth: 2,
+    borderColor: '#007AFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+    gap: 8,
+  },
+  uploadButtonText: {
+    color: '#007AFF',
+    fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {

@@ -81,6 +81,12 @@ CookAlong is a multimodal AI-powered mobile app built with React Native and Expo
 - Timer functionality needs implementation
 - Sample recipes feature placeholder
 
+### 🖼️ Image Input Methods
+- **Camera Capture**: Native camera access for real-time recipe scanning
+- **Photo Upload**: Image picker for laptop testing and debugging
+- Both methods use identical AI processing pipeline
+- Permission handling for camera and photo library access
+
 ### 🔒 Security & API Management
 - Separate dev/prod Gemini API keys via Replit Secrets
 - Environment-based key selection (__DEV__ flag)
@@ -129,5 +135,13 @@ CookAlong is a multimodal AI-powered mobile app built with React Native and Expo
 - Uses TypeScript for type safety
 - Follows React Native best practices
 - Optimized for both iOS and Android deployment
+- Added expo-image-picker for laptop testing workflow
 
-Last Updated: September 9, 2025
+## Testing Features
+- **Upload Recipe Button**: Added for laptop/desktop testing
+- Located under "Capture Recipe" on home screen
+- Uses expo-image-picker to select images from device library
+- Processes uploaded images through same AI pipeline as camera capture
+- Helpful for debugging without physical recipe books
+
+Last Updated: September 10, 2025
