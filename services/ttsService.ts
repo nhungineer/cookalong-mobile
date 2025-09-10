@@ -55,9 +55,21 @@ interface GeminiTTSResponse {
   }];
 }
 
+interface QueuedRequest {
+  id: string;
+  type: 'overview' | 'ingredients' | 'step';
+  data: any; // Request-specific data
+  resolve: (value: string) => void;
+  reject: (error: Error) => void;
+}
+
 class TTSService {
   private apiKey: string;
   private baseUrl: string;
+  private requestQueue: QueuedRequest[] = [];
+  private isProcessingQueue: boolean = false;
+  private lastRequestTime: number = 0;
+  private readonly MIN_REQUEST_INTERVAL = 6500; // 6.5 seconds between requests
 
   constructor() {
     this.apiKey = process.env.EXPO_PUBLIC_GEMINI_DEV_API_KEY || '';
@@ -68,6 +80,66 @@ class TTSService {
     } else {
       console.log('✅ Found Gemini API key for TTS');
     }
+  }
+
+  private async processQueue() {
+    if (this.isProcessingQueue || this.requestQueue.length === 0) {
+      return;
+    }
+
+    this.isProcessingQueue = true;
+
+    while (this.requestQueue.length > 0) {
+      const request = this.requestQueue.shift()!;
+      
+      try {
+        // Ensure minimum time between requests
+        const timeSinceLastRequest = Date.now() - this.lastRequestTime;
+        if (timeSinceLastRequest < this.MIN_REQUEST_INTERVAL) {
+          const waitTime = this.MIN_REQUEST_INTERVAL - timeSinceLastRequest;
+          console.log(`⏱️ Waiting ${waitTime}ms before next TTS request`);
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+        }
+
+        this.lastRequestTime = Date.now();
+        const result = await this.makeActualRequest(request);
+        request.resolve(result);
+        
+      } catch (error) {
+        // Handle 429 errors with retry delay
+        if (error instanceof Error && error.message.includes('429')) {
+          const retryMatch = error.message.match(/"retryDelay":\s*"(\d+)s"/);
+          if (retryMatch) {
+            const retryDelay = parseInt(retryMatch[1]) * 1000;
+            console.log(`🛑 Rate limited. Waiting ${retryDelay/1000}s before retry`);
+            
+            // Wait for the specified delay, then retry
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            this.requestQueue.unshift(request); // Put request back at front of queue
+            continue;
+          }
+        }
+        
+        request.reject(error as Error);
+      }
+    }
+
+    this.isProcessingQueue = false;
+  }
+
+  private queueRequest(type: 'overview' | 'ingredients' | 'step', data?: any): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const request: QueuedRequest = {
+        id: `${type}-${Date.now()}`,
+        type,
+        data,
+        resolve,
+        reject
+      };
+
+      this.requestQueue.push(request);
+      this.processQueue();
+    });
   }
 
   private createContextualAudio(
@@ -167,6 +239,72 @@ class TTSService {
     return script;
   }
 
+  private async makeActualRequest(request: QueuedRequest): Promise<string> {
+    console.log(`🎵 Making TTS request for ${request.type}`);
+    
+    let text: string;
+    let promptWithVoice: string;
+
+    // Generate text based on request type
+    switch (request.type) {
+      case 'overview':
+        text = this.createOverviewAudio(request.data);
+        promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this recipe overview in a clear Australian English female voice: "${text}"`;
+        break;
+      case 'ingredients':
+        text = this.createIngredientsAudio(request.data);
+        promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this ingredients list in a clear Australian English female voice: "${text}"`;
+        break;
+      case 'step':
+        const { currentStep, stepIndex, totalSteps, previousStep, nextStep } = request.data;
+        text = this.createContextualAudio(currentStep, stepIndex, totalSteps, previousStep, nextStep);
+        promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this in a clear Australian English female voice: "${text}"`;
+        break;
+      default:
+        throw new Error(`Unknown request type: ${request.type}`);
+    }
+
+    const apiRequest: GeminiTTSRequest = {
+      contents: [{
+        parts: [{
+          text: promptWithVoice
+        }]
+      }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: 'Kore'
+            }
+          }
+        }
+      }
+    };
+
+    const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': this.apiKey,
+      },
+      body: JSON.stringify(apiRequest)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const data: GeminiTTSResponse = await response.json();
+    
+    if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
+      throw new Error('No audio data received from Gemini TTS');
+    }
+
+    return data.candidates[0].content.parts[0].inlineData.data;
+  }
+
   async generateStepAudio(
     currentStep: RecipeStep,
     stepIndex: number,
@@ -174,166 +312,24 @@ class TTSService {
     previousStep?: RecipeStep,
     nextStep?: RecipeStep
   ): Promise<string> {
-    try {
-      const text = this.createContextualAudio(
-        currentStep,
-        stepIndex,
-        totalSteps,
-        previousStep,
-        nextStep
-      );
+    const requestData = {
+      currentStep,
+      stepIndex,
+      totalSteps,
+      previousStep,
+      nextStep
+    };
 
-      // Add voice instructions for coaching tone
-      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this in a clear Australian English female voice: "${text}"`;
-
-      const request: GeminiTTSRequest = {
-        contents: [{
-          parts: [{
-            text: promptWithVoice
-          }]
-        }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: 'Kore' // Default female voice
-              }
-            }
-          }
-        }
-      };
-
-      const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': this.apiKey,
-        },
-        body: JSON.stringify(request)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
-      }
-
-      const data: GeminiTTSResponse = await response.json();
-      
-      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
-        throw new Error('No audio data received from Gemini TTS');
-      }
-
-      return data.candidates[0].content.parts[0].inlineData.data;
-    } catch (error) {
-      console.error('Error generating step audio:', error);
-      throw error;
-    }
+    return this.queueRequest('step', requestData);
   }
 
   async generateIngredientsAudio(recipe: Recipe): Promise<string> {
-    try {
-      const text = this.createIngredientsAudio(recipe);
-
-      // Add voice instructions for coaching tone
-      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this ingredients list in a clear Australian English female voice: "${text}"`;
-
-      const request: GeminiTTSRequest = {
-        contents: [{
-          parts: [{
-            text: promptWithVoice
-          }]
-        }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: 'Kore' // Default female voice
-              }
-            }
-          }
-        }
-      };
-
-      const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': this.apiKey,
-        },
-        body: JSON.stringify(request)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
-      }
-
-      const data: GeminiTTSResponse = await response.json();
-      
-      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
-        throw new Error('No audio data received from Gemini TTS');
-      }
-
-      return data.candidates[0].content.parts[0].inlineData.data;
-    } catch (error) {
-      console.error('Error generating ingredients audio:', error);
-      throw error;
-    }
+    return this.queueRequest('ingredients', recipe);
   }
 
   // Generate overview audio
   async generateOverviewAudio(recipe: Recipe): Promise<string> {
-    try {
-      const text = this.createOverviewAudio(recipe);
-
-      // Add voice instructions for coaching tone
-      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this recipe overview in a clear Australian English female voice: "${text}"`;
-
-      const request: GeminiTTSRequest = {
-        contents: [{
-          parts: [{
-            text: promptWithVoice
-          }]
-        }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: 'Kore'
-              }
-            }
-          }
-        }
-      };
-
-      const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': this.apiKey,
-        },
-        body: JSON.stringify(request)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
-      }
-
-      const data: GeminiTTSResponse = await response.json();
-      
-      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
-        throw new Error('No audio data received from Gemini TTS');
-      }
-
-      return data.candidates[0].content.parts[0].inlineData.data;
-    } catch (error) {
-      console.error('Error generating overview audio:', error);
-      throw error;
-    }
+    return this.queueRequest('overview', recipe);
   }
 
   // Convert base64 audio to playable URI

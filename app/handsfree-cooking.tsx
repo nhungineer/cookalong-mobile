@@ -23,6 +23,7 @@ export default function HandsFreeCookingScreen() {
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
+  const [hasStarted, setHasStarted] = useState(false);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -33,9 +34,12 @@ export default function HandsFreeCookingScreen() {
       return;
     }
     
-    // Start with overview audio
-    generateAndPlayOverview();
-  }, [currentRecipe]);
+    // Start with overview audio only once
+    if (!hasStarted) {
+      setHasStarted(true);
+      generateAndPlayOverview();
+    }
+  }, [currentRecipe, hasStarted]);
 
   // Animate sound waves when playing
   useEffect(() => {
@@ -77,16 +81,16 @@ export default function HandsFreeCookingScreen() {
   };
 
   const generateAndPlayOverview = async () => {
-    if (!currentRecipe) return;
+    if (!currentRecipe || isGeneratingAudio || isPlaying) return;
     
     try {
       setIsGeneratingAudio(true);
-      console.log('Generating overview audio...');
+      console.log('🎵 Generating overview audio...');
       
       const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
       setCurrentAudio(overviewAudio);
       
-      console.log('Playing overview audio...');
+      console.log('✅ Overview audio generated, starting playback...');
       setIsGeneratingAudio(false);
       setIsPlaying(true);
       
@@ -94,23 +98,29 @@ export default function HandsFreeCookingScreen() {
       simulateAudioPlayback(15000); // 15 seconds for overview
       
     } catch (error) {
-      console.error('Failed to generate overview audio:', error);
+      console.error('❌ Failed to generate overview audio:', error);
       setIsGeneratingAudio(false);
-      Alert.alert('Audio Error', 'Failed to generate overview audio. Please try again.');
+      
+      // Show user-friendly error message
+      if (error instanceof Error && error.message.includes('429')) {
+        Alert.alert('Please Wait', 'Too many requests. The system is taking a short break to prevent overload. Please try again in a minute.');
+      } else {
+        Alert.alert('Audio Error', 'Failed to generate overview audio. Please try again.');
+      }
     }
   };
 
   const generateAndPlayIngredients = async () => {
-    if (!currentRecipe) return;
+    if (!currentRecipe || isGeneratingAudio || isPlaying) return;
     
     try {
       setIsGeneratingAudio(true);
-      console.log('Generating ingredients audio...');
+      console.log('🎵 Generating ingredients audio...');
       
       const ingredientsAudio = await TTSService.generateIngredientsAudio(currentRecipe);
       setCurrentAudio(ingredientsAudio);
       
-      console.log('Playing ingredients audio...');
+      console.log('✅ Ingredients audio generated, starting playback...');
       setIsGeneratingAudio(false);
       setIsPlaying(true);
       
@@ -119,21 +129,26 @@ export default function HandsFreeCookingScreen() {
       simulateAudioPlayback(estimatedTime);
       
     } catch (error) {
-      console.error('Failed to generate ingredients audio:', error);
+      console.error('❌ Failed to generate ingredients audio:', error);
       setIsGeneratingAudio(false);
-      Alert.alert('Audio Error', 'Failed to generate ingredients audio. Please try again.');
+      
+      if (error instanceof Error && error.message.includes('429')) {
+        Alert.alert('Please Wait', 'Audio generation is queued. This may take a moment to respect rate limits.');
+      } else {
+        Alert.alert('Audio Error', 'Failed to generate ingredients audio. Please try again.');
+      }
     }
   };
 
   const generateAndPlayCurrentStep = async () => {
-    if (!currentRecipe) return;
+    if (!currentRecipe || isGeneratingAudio || isPlaying) return;
     
     const currentStep = currentRecipe.processedSteps[currentStepIndex];
     if (!currentStep) return;
     
     try {
       setIsGeneratingAudio(true);
-      console.log(`Generating audio for step ${currentStepIndex + 1}...`);
+      console.log(`🎵 Generating audio for step ${currentStepIndex + 1}...`);
       
       const previousStep = currentStepIndex > 0 ? currentRecipe.processedSteps[currentStepIndex - 1] : undefined;
       const nextStep = currentStepIndex < currentRecipe.processedSteps.length - 1 
@@ -150,7 +165,7 @@ export default function HandsFreeCookingScreen() {
       
       setCurrentAudio(stepAudio);
       
-      console.log(`Playing step ${currentStepIndex + 1} audio...`);
+      console.log(`✅ Step ${currentStepIndex + 1} audio generated, starting playback...`);
       setIsGeneratingAudio(false);
       setIsPlaying(true);
       
@@ -159,9 +174,14 @@ export default function HandsFreeCookingScreen() {
       simulateAudioPlayback(estimatedTime);
       
     } catch (error) {
-      console.error(`Failed to generate step ${currentStepIndex + 1} audio:`, error);
+      console.error(`❌ Failed to generate step ${currentStepIndex + 1} audio:`, error);
       setIsGeneratingAudio(false);
-      Alert.alert('Audio Error', `Failed to generate audio for step ${currentStepIndex + 1}. Please try again.`);
+      
+      if (error instanceof Error && error.message.includes('429')) {
+        Alert.alert('Please Wait', 'Audio generation is queued. This may take a moment due to rate limits.');
+      } else {
+        Alert.alert('Audio Error', `Failed to generate audio for step ${currentStepIndex + 1}. Please try again.`);
+      }
     }
   };
 
@@ -380,7 +400,7 @@ const styles = StyleSheet.create({
   },
   waveContainer: {
     flexDirection: 'row',
-    alignItems: 'end',
+    alignItems: 'flex-end',
     height: 80,
     justifyContent: 'center',
   },
