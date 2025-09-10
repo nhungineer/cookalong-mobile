@@ -138,14 +138,6 @@ export default function HandsFreeCookingScreen() {
         shouldDuckAndroid: true,
         playThroughEarpieceAndroid: false,
         staysActiveInBackground: true,
-        interruptionModeIOS: Audio.INTERRUPTION_MODE_IOS_DO_NOT_MIX,
-        interruptionModeAndroid: Audio.INTERRUPTION_MODE_ANDROID_DO_NOT_MIX,
-        // Force speaker output
-        ...(Platform.OS === 'ios' && {
-          iosCategory: Audio.IOS_CATEGORY_PLAYBACK,
-          iosCategoryMode: Audio.IOS_CATEGORY_MODE_SPOKEN_AUDIO,
-          iosCategoryOptions: [Audio.IOS_CATEGORY_OPTION_DEFAULT_TO_SPEAKER],
-        }),
       });
 
       console.log('🔊 Audio mode set for speaker output');
