@@ -59,18 +59,11 @@ export default function ProcessingScreen() {
           currentStep++;
         } else {
           clearInterval(stepInterval);
-          // Processing complete - wait for recipe to be available
-          const checkForRecipe = () => {
-            if (!isProcessingImage && currentRecipe) {
-              setIsComplete(true);
-              setProgress(100);
-            } else {
-              // Check again in 100ms
-              setTimeout(checkForRecipe, 100);
-            }
-          };
-          
-          setTimeout(checkForRecipe, 500);
+          // Processing complete - show completion after animation
+          setTimeout(() => {
+            setIsComplete(true);
+            setProgress(100);
+          }, 500);
         }
       }, stepDuration);
     };
@@ -84,7 +77,17 @@ export default function ProcessingScreen() {
   }, []);
 
   const handleReviewRecipe = () => {
-    router.push('/recipeReview');
+    // Only navigate if we have a recipe, otherwise wait
+    if (currentRecipe) {
+      router.push('/recipeReview');
+    } else {
+      // Wait for recipe and try again
+      setTimeout(() => {
+        if (currentRecipe) {
+          router.push('/recipeReview');
+        }
+      }, 500);
+    }
   };
 
   const handleStartCooking = () => {
