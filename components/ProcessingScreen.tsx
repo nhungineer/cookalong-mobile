@@ -88,7 +88,7 @@ export default function ProcessingScreen() {
           />
           <View style={styles.progressInner}>
             <Ionicons name="document-text" size={40} color="#4285F4" />
-            <Text style={styles.progressText}>{Math.round(progress)}%</Text>
+            <Text style={styles.progressText}>{progress}%</Text>
           </View>
         </View>
       </View>
