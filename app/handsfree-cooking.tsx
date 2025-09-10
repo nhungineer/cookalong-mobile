@@ -342,6 +342,53 @@ export default function HandsFreeCookingScreen() {
     router.back();
   };
 
+  // TEMPORARY: Test TTS audio generation
+  const testTTSAudio = async () => {
+    try {
+      console.log('🧪 Testing TTS audio generation...');
+      
+      const testRecipe = {
+        id: "test-recipe",
+        title: "TTS Test Recipe",
+        description: "Testing audio generation",
+        difficulty: "beginner",
+        processedSteps: [{ 
+          id: "step-1", 
+          instruction: "This is a test cooking step for audio generation", 
+          hasTimer: false 
+        }],
+        ingredients: [{ name: "Test ingredient", amount: "1", unit: "piece" }]
+      };
+      
+      const audioBase64 = await TTSService.generateOverviewAudio(testRecipe);
+      
+      // Save with timestamp for easy identification
+      const timestamp = Date.now();
+      const testFilePath = `${FileSystem.documentDirectory}tts_test_${timestamp}.mp3`;
+      
+      await FileSystem.writeAsStringAsync(testFilePath, audioBase64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      
+      const fileInfo = await FileSystem.getInfoAsync(testFilePath);
+      
+      console.log('✅ TTS Test Results:');
+      console.log('📂 File path:', testFilePath);
+      console.log('📏 Base64 length:', audioBase64.length);
+      console.log('📁 File exists:', fileInfo.exists);
+      console.log('📦 File size:', fileInfo.exists ? fileInfo.size : 'N/A');
+      console.log('🎵 You can now test this audio file externally');
+      
+      // Also show an alert with the path
+      Alert.alert('TTS Test Complete', `Audio saved to:\n${testFilePath}\n\nCheck console for details.`);
+      
+    } catch (error: unknown) {
+      console.error('❌ TTS test failed:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      Alert.alert('TTS Test Failed', errorMessage);
+    }
+  };
+
   if (!currentRecipe) {
     return null;
   }
