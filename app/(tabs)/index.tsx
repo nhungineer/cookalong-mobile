@@ -105,9 +105,14 @@ export default function CookScreen() {
 
   const handleUploadRecipe = async () => {
     try {
-      // Request media library permissions
+      console.log('🖼️ Upload recipe button clicked');
+      
+      // Request media library permissions (not needed on web, but good practice)
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log('📷 Permission status:', status);
+      
       if (status !== 'granted') {
+        console.log('❌ Permission denied');
         Alert.alert(
           'Permission Required',
           'Please allow access to your photo library to upload recipe images.'
@@ -115,23 +120,31 @@ export default function CookScreen() {
         return;
       }
 
-      // Launch image picker
+      console.log('🗂️ Launching image picker...');
+      // Launch image picker with web-compatible settings
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ImagePicker.MediaType.Images, // Fixed deprecated MediaTypeOptions
         allowsEditing: false,
         quality: 0.8,
         exif: false,
       });
 
+      console.log('📋 Image picker result:', JSON.stringify(result, null, 2));
+
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const imageUri = result.assets[0].uri;
-        console.log('Image selected from library:', imageUri);
+        console.log('✅ Image selected from library:', imageUri);
+        console.log('📦 Image asset details:', JSON.stringify(result.assets[0], null, 2));
         
         // Use the same processing logic as camera
+        console.log('🔄 Starting image processing...');
         await handlePhotoTaken(imageUri);
+      } else {
+        console.log('❌ No image selected or operation canceled');
+        console.log('📋 Full result:', JSON.stringify(result, null, 2));
       }
     } catch (error) {
-      console.error('Error picking image:', error);
+      console.error('❌ Error picking image:', error);
       Alert.alert(
         'Upload Error',
         'Failed to upload image. Please try again.'
