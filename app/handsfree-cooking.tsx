@@ -100,10 +100,26 @@ export default function HandsFreeCookingScreen() {
       // Save base64 audio to a temporary file 
       const audioFileUri = `${FileSystem.documentDirectory}temp_audio.mp3`;
       
+      // Debug: Check base64 data
+      console.log('🔍 Base64 audio length:', base64Audio.length);
+      console.log('🔍 Base64 starts with:', base64Audio.substring(0, 50));
+      
+      if (base64Audio.length < 1000) {
+        throw new Error('Audio data too short - likely corrupted');
+      }
+      
       console.log('🔊 Saving audio to file...');
       await FileSystem.writeAsStringAsync(audioFileUri, base64Audio, {
         encoding: FileSystem.EncodingType.Base64,
       });
+
+      // Verify file was created
+      const fileInfo = await FileSystem.getInfoAsync(audioFileUri);
+      console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.size);
+      
+      if (!fileInfo.exists || !fileInfo.size || fileInfo.size < 1000) {
+        throw new Error('Audio file was not created properly or is too small');
+      }
       
       console.log('🔊 Loading and playing audio...');
       
@@ -124,26 +140,47 @@ export default function HandsFreeCookingScreen() {
       });
 
       // Create sound from file
+      console.log('🎵 Creating Audio.Sound...');
       const { sound: newSound } = await Audio.Sound.createAsync(
         { uri: audioFileUri },
-        { shouldPlay: true }
+        { shouldPlay: false } // Don't auto-play yet
       );
       
       setSound(newSound);
+
+      // Check if sound loaded properly
+      const status = await newSound.getStatusAsync();
+      console.log('🎵 Sound status after creation:', status);
+      
+      if (!status.isLoaded) {
+        throw new Error('Sound failed to load');
+      }
+
+      // Now play
+      console.log('▶️ Starting playback...');
+      await newSound.playAsync();
       setIsPlaying(true);
 
       // Listen for playback completion
       newSound.setOnPlaybackStatusUpdate((status) => {
-        if (status.isLoaded && status.didJustFinish) {
-          console.log('🎵 Audio playback finished');
-          setIsPlaying(false);
-          
-          // Clean up temp file
-          FileSystem.deleteAsync(audioFileUri, { idempotent: true });
-          
-          setTimeout(() => {
-            handleNext();
-          }, 1000);
+        console.log('🎵 Playback status update:', status);
+        
+        if (status.isLoaded) {
+          if (status.didJustFinish) {
+            console.log('🎵 Audio playback finished');
+            setIsPlaying(false);
+            
+            // Clean up temp file
+            FileSystem.deleteAsync(audioFileUri, { idempotent: true });
+            
+            setTimeout(() => {
+              handleNext();
+            }, 1000);
+          } else if (status.isPlaying) {
+            console.log('🔊 Audio is currently playing, position:', status.positionMillis);
+          }
+        } else {
+          console.log('❌ Audio status shows not loaded:', status);
         }
       });
 
