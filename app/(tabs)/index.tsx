@@ -153,116 +153,134 @@ export default function CookScreen() {
   };
 
   const handlePickSampleRecipe = () => {
-    // Sample recipe data for testing TTS and hands-free cooking
+    // Real recipe data extracted from actual recipe processing
     const sampleRecipe = {
       id: `sample_recipe_${Date.now()}`,
-      title: "Classic Chocolate Chip Cookies",
-      originalText: "Sample recipe for testing hands-free cooking functionality",
+      title: "Chocolate Pomegranate Cloud Cake",
+      originalText: "Alright, let's get ready to make a Chocolate Pomegranate Cloud Cake. This is a great one—it's got a rich history and a bit of a quirky personality. It's a good choice for someone who's comfortable in the kitchen and wants to take on a project with a big payoff.",
       processedSteps: [
         {
           id: "step_1",
-          instruction: "Preheat your oven to 375 degrees Fahrenheit and line two baking sheets with parchment paper.",
-          subActions: ["Preheat oven to 375°F", "Line baking sheets with parchment paper"],
+          instruction: "Preheat your oven to 180 degrees Celsius, or 350 degrees Fahrenheit. Then, line the bottom of your 23-centimeter, or 9-inch, springform tin with baking paper.",
+          subActions: ["Preheat oven to 180°C/350°F", "Line springform tin with baking paper"],
           estimatedTime: 5,
           hasTimer: true,
-          timerDuration: 300, // 5 minutes for oven preheating
-          safetyWarnings: ["Use oven mitts when handling hot surfaces"]
+          timerDuration: 300,
+          safetyWarnings: ["Handle hot oven carefully"]
         },
         {
-          id: "step_2", 
-          instruction: "In a large bowl, cream together the softened butter with both granulated and brown sugars until light and fluffy, about 3 to 4 minutes.",
-          subActions: ["Cream butter and sugars together", "Mix until light and fluffy"],
-          estimatedTime: 4,
-          hasTimer: true,
-          timerDuration: 240, // 4 minutes
-          safetyWarnings: []
+          id: "step_2",
+          instruction: "Grate or chop your dark chocolate into small pieces. In a small saucepan, melt your butter over gentle heat. Once melted, take the pan off the heat and stir in the chopped chocolate. Be gentle here. You don't want to over-stir.",
+          subActions: ["Chop dark chocolate into small pieces", "Melt butter over gentle heat", "Stir in chocolate gently"],
+          estimatedTime: 8,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: ["Don't overstir the chocolate", "Use gentle heat to prevent burning"]
         },
         {
           id: "step_3",
-          instruction: "Beat in the eggs one at a time, then add vanilla extract and mix until well combined.",
-          subActions: ["Add eggs one at a time", "Add vanilla extract", "Mix until combined"],
-          estimatedTime: 2,
+          instruction: "Separate all 6 of your eggs. Put the yolks in one bowl and the whites in a separate, clean bowl. This is an important step, so pay close attention.",
+          subActions: ["Separate 6 eggs", "Put yolks in one bowl", "Put whites in separate clean bowl"],
+          estimatedTime: 3,
           hasTimer: false,
           timerDuration: 0,
-          safetyWarnings: []
+          safetyWarnings: ["Make sure bowls are completely clean for egg whites"]
         },
         {
           id: "step_4",
-          instruction: "In a separate bowl, whisk together flour, baking soda, and salt.",
-          subActions: ["Whisk flour, baking soda, and salt together"],
-          estimatedTime: 1,
-          hasTimer: false,
-          timerDuration: 0,
+          instruction: "With an electric mixer, whisk the yolks and 75 grams, or 2 and a half ounces, of the caster sugar until the mixture is really creamy. This might take about 3 to 4 minutes on a high speed.",
+          subActions: ["Whisk egg yolks with 75g caster sugar", "Mix on high speed until creamy"],
+          estimatedTime: 4,
+          hasTimer: true,
+          timerDuration: 240,
           safetyWarnings: []
         },
         {
           id: "step_5",
-          instruction: "Gradually add the dry ingredients to the wet ingredients, mixing until just combined. Don't overmix.",
-          subActions: ["Gradually add dry ingredients", "Mix until just combined"],
+          instruction: "Gently fold the melted butter and chocolate mixture into the egg yolk mixture.",
+          subActions: ["Fold chocolate mixture into egg yolks gently"],
           estimatedTime: 2,
           hasTimer: false,
           timerDuration: 0,
-          safetyWarnings: ["Don't overmix the dough"]
+          safetyWarnings: ["Fold gently to maintain texture"]
         },
         {
           id: "step_6",
-          instruction: "Fold in the chocolate chips until evenly distributed throughout the dough.",
-          subActions: ["Fold in chocolate chips", "Distribute evenly"],
-          estimatedTime: 1,
+          instruction: "In a separate, clean bowl, whisk the egg whites until they are just frothy. Then, slowly add the remaining 100 grams, or 3 and a half ounces, of caster sugar while you continue to whisk. Keep going until the mixture holds soft peaks.",
+          subActions: ["Whisk egg whites until frothy", "Slowly add remaining 100g sugar", "Whisk to soft peaks"],
+          estimatedTime: 5,
           hasTimer: false,
           timerDuration: 0,
-          safetyWarnings: []
+          safetyWarnings: ["Don't overwhip the egg whites"]
         },
         {
           id: "step_7",
-          instruction: "Drop rounded tablespoons of dough onto the prepared baking sheets, spacing them about 2 inches apart.",
-          subActions: ["Drop dough onto baking sheets", "Space 2 inches apart"],
+          instruction: "Add a big spoonful of the whipped egg whites to the chocolate mixture to loosen it up. Then, carefully fold in the rest of the egg whites, keeping as much air in the mixture as possible.",
+          subActions: ["Add spoonful of egg whites to chocolate", "Fold in remaining whites carefully"],
+          estimatedTime: 3,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: ["Keep as much air in the mixture as possible"]
+        },
+        {
+          id: "step_8",
+          instruction: "Pour the batter into your prepared tin. Bake for about 35 minutes. It's better to under-cook this cake a little than to overcook it, as it should have some rise to it and then collapse slightly, creating a crater.",
+          subActions: ["Pour batter into prepared tin", "Bake for 35 minutes"],
+          estimatedTime: 35,
+          hasTimer: true,
+          timerDuration: 2100,
+          safetyWarnings: ["Better to slightly undercook than overcook", "Cake should create a crater when cooling"]
+        },
+        {
+          id: "step_9",
+          instruction: "Leave the cake in the tin to cool completely. Don't worry if it sinks in the middle and looks like a crater—that's exactly what it's supposed to do.",
+          subActions: ["Cool cake completely in tin", "Expect crater formation"],
+          estimatedTime: 45,
+          hasTimer: true,
+          timerDuration: 2700,
+          safetyWarnings: ["Crater formation is normal and desired"]
+        },
+        {
+          id: "step_10",
+          instruction: "Whip the cream with the icing sugar. You want to err on the side of under-whipping it, so it's velvety rather than stiff and grainy. When the cake is completely cool, run a knife around the edges of the tin to loosen the cake, and slide it onto a serving plate.",
+          subActions: ["Whip cream with icing sugar", "Keep it velvety, not stiff", "Loosen cake and transfer to plate"],
+          estimatedTime: 5,
+          hasTimer: false,
+          timerDuration: 0,
+          safetyWarnings: ["Don't overwhip the cream"]
+        },
+        {
+          id: "step_11",
+          instruction: "Spread the cream over the top of the cake. Sprinkle it with the pomegranate seeds and grated chocolate. For something special, you can also add a few torn rose petals.",
+          subActions: ["Spread cream on cake", "Add pomegranate seeds", "Add grated chocolate", "Optional: add rose petals"],
           estimatedTime: 5,
           hasTimer: false,
           timerDuration: 0,
           safetyWarnings: []
-        },
-        {
-          id: "step_8",
-          instruction: "Bake for 9 to 11 minutes, until the edges are golden brown but centers still look slightly underbaked.",
-          subActions: ["Bake cookies", "Check for golden brown edges"],
-          estimatedTime: 10,
-          hasTimer: true,
-          timerDuration: 600, // 10 minutes
-          safetyWarnings: ["Use oven mitts", "Watch carefully to prevent burning"]
-        },
-        {
-          id: "step_9",
-          instruction: "Let cookies cool on the baking sheet for 5 minutes, then transfer to a wire rack to cool completely.",
-          subActions: ["Cool on baking sheet for 5 minutes", "Transfer to wire rack"],
-          estimatedTime: 5,
-          hasTimer: true,
-          timerDuration: 300, // 5 minutes
-          safetyWarnings: ["Cookies will be very hot"]
         }
       ],
       ingredients: [
-        { name: "butter", amount: "1", unit: "cup", physicalState: "raw" as const },
-        { name: "granulated sugar", amount: "3/4", unit: "cup", physicalState: "raw" as const },
-        { name: "brown sugar", amount: "3/4", unit: "cup", physicalState: "raw" as const },
-        { name: "large eggs", amount: "2", unit: "whole", physicalState: "raw" as const },
-        { name: "vanilla extract", amount: "2", unit: "teaspoon", physicalState: "raw" as const },
-        { name: "all-purpose flour", amount: "2 1/4", unit: "cups", physicalState: "raw" as const },
-        { name: "baking soda", amount: "1", unit: "teaspoon", physicalState: "raw" as const },
-        { name: "salt", amount: "1", unit: "teaspoon", physicalState: "raw" as const },
-        { name: "chocolate chips", amount: "2", unit: "cups", physicalState: "raw" as const }
+        { name: "caster sugar", amount: "175", unit: "grams", physicalState: "raw" as const },
+        { name: "dark chocolate (70% cocoa)", amount: "250", unit: "grams", physicalState: "raw" as const },
+        { name: "unsalted butter", amount: "125", unit: "grams", physicalState: "raw" as const },
+        { name: "large eggs", amount: "6", unit: "whole", physicalState: "raw" as const },
+        { name: "thick double cream", amount: "300", unit: "milliliters", physicalState: "raw" as const },
+        { name: "icing sugar", amount: "2", unit: "teaspoons", physicalState: "raw" as const },
+        { name: "pomegranate seeds", amount: "for decorating", unit: "", physicalState: "raw" as const },
+        { name: "grated chocolate", amount: "for decorating", unit: "", physicalState: "raw" as const },
+        { name: "dried rose petals", amount: "optional", unit: "", physicalState: "raw" as const }
       ],
-      totalTime: 35,
-      difficulty: "beginner" as const,
-      servings: 36
+      totalTime: 90,
+      difficulty: "intermediate" as const,
+      servings: 8
     };
 
-    console.log('📝 Loading sample recipe for testing...');
+    console.log('📝 Loading real extracted recipe for testing...');
     setRecipe(sampleRecipe);
     
     Alert.alert(
-      'Sample Recipe Loaded!', 
-      'Chocolate Chip Cookies recipe loaded. You can now test hands-free cooking with TTS audio.',
+      'Real Recipe Loaded!', 
+      'Chocolate Pomegranate Cloud Cake from actual extraction. Ready to test hands-free cooking with TTS.',
       [
         { text: 'Test Hands-Free Cooking', onPress: () => router.push('/handsfree-cooking') },
         { text: 'Stay on Home', style: 'cancel' }
