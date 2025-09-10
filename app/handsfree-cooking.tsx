@@ -9,7 +9,8 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Audio } from 'expo-audio';
+import { createAudioPlayer } from 'expo-audio';
+import { Audio } from 'expo-av'; // Still needed for setAudioModeAsync
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -27,7 +28,7 @@ export default function HandsFreeCookingScreen() {
   const [progress, setProgress] = useState(0);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
-  const [sound, setSound] = useState<Audio.Player | null>(null);
+  const [sound, setSound] = useState<any>(null);
   
   // Sound wave animation values
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
@@ -123,25 +124,30 @@ export default function HandsFreeCookingScreen() {
         throw new Error('Audio file was not created properly or is too small');
       }
       
+      console.log('🔊 Setting up audio mode for speakers...');
+      
+      // Set audio mode for speaker output (fixes silent mode on iOS)
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: true,
+        playThroughEarpieceAndroid: false,
+        staysActiveInBackground: true,
+      });
+
       console.log('🔊 Creating expo-audio player...');
 
-      // Create audio player with proper configuration for speakers
-      const player = Audio.createPlayer(audioFileUri, {
-        audioMode: {
-          playsInSilentMode: true,
-          allowsRecording: false,
-        },
-        volume: 1.0,
-      });
-      
+      // Create audio player using the correct expo-audio API
+      const player = createAudioPlayer({ uri: audioFileUri });
       setSound(player);
       console.log('🎵 Audio player created successfully');
 
-      // Set up event listeners
-      player.addListener('playbackStatusUpdate', (status) => {
-        console.log('🎵 Playback status update:', status);
-        
-        if (status.state === 'finished') {
+      // Monitor playback state
+      const checkPlaybackStatus = () => {
+        if (player.playing) {
+          console.log('🔊 Audio is currently playing, position:', player.currentTime);
+          setTimeout(checkPlaybackStatus, 1000);
+        } else {
           console.log('🎵 Audio playback finished');
           setIsPlaying(false);
           
@@ -151,17 +157,18 @@ export default function HandsFreeCookingScreen() {
           setTimeout(() => {
             handleNext();
           }, 1000);
-        } else if (status.state === 'playing') {
-          console.log('🔊 Audio is currently playing, position:', status.currentTime);
         }
-      });
+      };
 
       // Now play
       console.log('▶️ Starting playback with expo-audio...');
-      await player.play();
+      player.play();
       setIsPlaying(true);
       
       console.log('🔊 Audio should now be playing through speakers with expo-audio!');
+      
+      // Start monitoring playback
+      setTimeout(checkPlaybackStatus, 1000);
 
     } catch (error: unknown) {
       console.error('❌ Failed to play audio:', error);
