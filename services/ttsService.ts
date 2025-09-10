@@ -4,6 +4,9 @@ interface Recipe {
   title: string;
   ingredients: Ingredient[];
   processedSteps: RecipeStep[];
+  totalTime?: number;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  servings?: number;
 }
 
 interface RecipeStep {
@@ -11,6 +14,7 @@ interface RecipeStep {
   instruction: string;
   hasTimer: boolean;
   timerDuration?: number;
+  estimatedTime?: number;
   safetyWarnings?: string[];
 }
 
