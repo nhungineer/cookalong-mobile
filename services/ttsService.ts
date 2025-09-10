@@ -302,7 +302,16 @@ class TTSService {
       throw new Error('No audio data received from Gemini TTS');
     }
 
-    return data.candidates[0].content.parts[0].inlineData.data;
+    const audioData = data.candidates[0].content.parts[0].inlineData;
+    const mimeType = audioData.mimeType;
+    const base64Audio = audioData.data;
+    
+    console.log('🎵 Audio data extracted successfully');
+    console.log('📄 MIME type:', mimeType);
+    console.log('📏 Base64 length:', base64Audio.length);
+    
+    // Return as properly formatted data URI
+    return `data:${mimeType};base64,${base64Audio}`;
   }
 
   async generateStepAudio(
@@ -332,9 +341,10 @@ class TTSService {
     return this.queueRequest('overview', recipe);
   }
 
-  // Convert base64 audio to playable URI
-  convertToAudioUri(base64Audio: string): string {
-    return `data:audio/mp3;base64,${base64Audio}`;
+  // Convert base64 audio to playable URI (no longer needed - data URI returned directly)
+  convertToAudioUri(audioDataUri: string): string {
+    // Input is already a complete data URI from makeActualRequest
+    return audioDataUri;
   }
 }
 
