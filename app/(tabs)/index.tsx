@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useCookingStore } from '@/store/cookingStore';
 import CameraViewComponent from '@/components/CameraView';
+import RecipeReviewScreen from '@/components/RecipeReviewScreen';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import GeminiService from '@/services/geminiService';
@@ -295,6 +296,10 @@ export default function CookScreen() {
         onClose={hideCameraView}
       />
     );
+  }
+
+  if (recipeStage === 'reviewing' && currentRecipe) {
+    return <RecipeReviewScreen />;
   }
 
   return (
