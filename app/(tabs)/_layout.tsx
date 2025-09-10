@@ -7,9 +7,11 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import TabBarBackground from '@/components/ui/TabBarBackground';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useCookingStore } from '@/store/cookingStore';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { showCamera } = useCookingStore();
 
   return (
     <Tabs
@@ -18,7 +20,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
+        tabBarStyle: showCamera ? { display: 'none' } : Platform.select({
           ios: {
             // Use a transparent background on iOS to show the blur effect
             position: 'absolute',

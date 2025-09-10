@@ -49,9 +49,9 @@ export default function ProcessingScreen() {
           setProgress(progressValue);
           setCurrentStepIndex(currentStep);
           
-          // Animate progress circle
+          // Animate progress circle from 0 to current progress
           Animated.timing(animatedValue, {
-            toValue: progressValue / 100,
+            toValue: (progressValue - 80) / 20, // Scale to 0-1 for animation
             duration: stepDuration * 0.8,
             useNativeDriver: false,
           }).start();

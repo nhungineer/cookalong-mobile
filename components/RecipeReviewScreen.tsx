@@ -47,30 +47,30 @@ export default function RecipeReviewScreen() {
     <ScrollView style={styles.tabContent} showsVerticalScrollIndicator={false}>
       <View style={styles.overviewSection}>
         <Text style={styles.sectionTitle}>Recipe Summary</Text>
-        <View style={styles.summaryGrid}>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Servings</Text>
+        <View style={styles.summaryList}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Servings:</Text>
             <Text style={styles.summaryValue}>{currentRecipe.servings || 'N/A'}</Text>
           </View>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Total Time</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Total Time:</Text>
             <Text style={styles.summaryValue}>{currentRecipe.totalTime || 'N/A'}</Text>
           </View>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Difficulty</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Difficulty:</Text>
             <Text style={styles.summaryValue}>{currentRecipe.difficulty || 'Medium'}</Text>
           </View>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Ingredients</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Ingredients:</Text>
             <Text style={styles.summaryValue}>{currentRecipe.ingredients.length}</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.overviewSection}>
-        <Text style={styles.sectionTitle}>Quick Stats</Text>
+        <Text style={styles.sectionTitle}>Description</Text>
         <Text style={styles.overviewText}>
-          This recipe contains {currentRecipe.ingredients.length} ingredients and {currentRecipe.processedSteps.length} steps.
+          {currentRecipe.originalText || `This recipe contains ${currentRecipe.ingredients.length} ingredients and ${currentRecipe.processedSteps.length} steps.`}
         </Text>
         {currentRecipe.processedSteps.some(step => step.hasTimer) && (
           <Text style={styles.overviewText}>
@@ -296,26 +296,28 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     marginBottom: 12,
   },
-  summaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
+  summaryList: {
+    gap: 12,
   },
-  summaryItem: {
-    flex: 0.48,
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     backgroundColor: '#f8f9fa',
-    padding: 16,
     borderRadius: 8,
   },
   summaryLabel: {
-    fontSize: 14,
+    fontSize: 16,
     color: '#666',
-    marginBottom: 4,
+    fontWeight: '500',
+    minWidth: 100,
   },
   summaryValue: {
     fontSize: 16,
     fontWeight: '600',
     color: '#1a1a1a',
+    marginLeft: 8,
   },
   overviewText: {
     fontSize: 16,
