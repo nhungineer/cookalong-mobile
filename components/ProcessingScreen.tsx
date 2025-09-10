@@ -13,11 +13,13 @@ interface ProcessingStep {
 export default function ProcessingScreen() {
   const { currentRecipe, isProcessingImage } = useCookingStore();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [visualProgress, setVisualProgress] = useState(80); // Start at 80% for visual appeal
   const animatedValue = new Animated.Value(0);
   
-  // Calculate progress and completion based on ACTUAL state
-  const progress = isProcessingImage ? (currentStepIndex + 1) * 25 : 100;
-  const isComplete = !isProcessingImage && currentRecipe;
+  // Visual completion vs actual data completion are separate
+  const isVisuallyComplete = visualProgress >= 100;
+  const isDataReady = !isProcessingImage && currentRecipe;
+  const isComplete = isVisuallyComplete && isDataReady;
 
   const processingSteps: ProcessingStep[] = [
     { id: 'content', label: 'Content check', completed: false },
@@ -26,31 +28,50 @@ export default function ProcessingScreen() {
     { id: 'coherence', label: 'Coherence check', completed: false },
   ];
 
-  // Calculate steps completion based on processing state
+  // Calculate steps completion based on visual progression
   const steps = processingSteps.map((step, index) => ({
     ...step,
-    completed: index < currentStepIndex || isComplete
+    completed: index < currentStepIndex
   }));
 
   useEffect(() => {
-    // Animate visual steps while processing
-    if (isProcessingImage && currentStepIndex < 4) {
-      const stepTimer = setTimeout(() => {
-        setCurrentStepIndex(prev => Math.min(prev + 1, 3));
-      }, 800);
-      return () => clearTimeout(stepTimer);
-    }
-  }, [currentStepIndex, isProcessingImage]);
+    // Visual animation progression (independent of data processing)
+    const stepDuration = 800;
+    const totalSteps = processingSteps.length;
 
-  useEffect(() => {
-    // Animate progress circle based on actual state
-    const targetProgress = progress / 100;
-    Animated.timing(animatedValue, {
-      toValue: targetProgress,
-      duration: 600,
-      useNativeDriver: false,
-    }).start();
-  }, [progress]);
+    const progressSteps = () => {
+      let currentStep = 0;
+      
+      const stepInterval = setInterval(() => {
+        if (currentStep < totalSteps) {
+          setCurrentStepIndex(currentStep + 1);
+          
+          // Progress from 80% to 100%
+          const progressValue = 80 + (currentStep + 1) * (20 / totalSteps);
+          setVisualProgress(progressValue);
+          
+          // Animate circle
+          Animated.timing(animatedValue, {
+            toValue: (progressValue - 80) / 20,
+            duration: stepDuration * 0.8,
+            useNativeDriver: false,
+          }).start();
+          
+          currentStep++;
+        } else {
+          clearInterval(stepInterval);
+          setVisualProgress(100);
+        }
+      }, stepDuration);
+    };
+
+    // Start visual animation
+    const startDelay = setTimeout(progressSteps, 300);
+    
+    return () => {
+      clearTimeout(startDelay);
+    };
+  }, []);
 
   const handleReviewRecipe = () => {
     // Recipe should always be available when button is shown
@@ -88,7 +109,7 @@ export default function ProcessingScreen() {
           />
           <View style={styles.progressInner}>
             <Ionicons name="document-text" size={40} color="#4285F4" />
-            <Text style={styles.progressText}>{progress}%</Text>
+            <Text style={styles.progressText}>{Math.round(visualProgress)}%</Text>
           </View>
         </View>
       </View>
@@ -97,7 +118,7 @@ export default function ProcessingScreen() {
       <Text style={styles.statusMessage}>
         {isComplete 
           ? 'Extraction completed' 
-          : progress === 100 
+          : isVisuallyComplete && !isDataReady
           ? 'Finalizing recipe data...' 
           : 'Hold on a second while I\'m processing\nyour photo'
         }
