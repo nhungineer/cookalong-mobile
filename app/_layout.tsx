@@ -23,6 +23,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="processing" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="recipeReview" options={{ headerShown: false }} />
+        <Stack.Screen name="audioGeneration" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />

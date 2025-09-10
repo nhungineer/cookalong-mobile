@@ -32,10 +32,8 @@ export default function RecipeReviewScreen() {
   }
 
   const handleStartCooking = () => {
-    // TODO: Navigate to cooking mode
-    console.log('Start cooking mode');
-    // For now, go back to home
-    router.push('/(tabs)');
+    // Navigate to audio generation screen
+    router.push('/audioGeneration');
   };
 
   const handleEditRecipe = () => {

@@ -79,8 +79,8 @@ export default function ProcessingScreen() {
   };
 
   const handleStartCooking = () => {
-    // TODO: Navigate to cooking mode
-    console.log('Start cooking mode');
+    // Navigate to audio generation screen
+    router.push('/audioGeneration');
   };
 
   return (
