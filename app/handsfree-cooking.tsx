@@ -1,0 +1,475 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  Animated,
+  Alert,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useCookingStore } from '@/store/cookingStore';
+import TTSService from '@/services/ttsService';
+
+type CookingPhase = 'overview' | 'ingredients' | 'cooking';
+
+export default function HandsFreeCookingScreen() {
+  const { currentRecipe } = useCookingStore();
+  const [currentPhase, setCurrentPhase] = useState<CookingPhase>('overview');
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentAudio, setCurrentAudio] = useState<string | null>(null);
+  
+  // Sound wave animation values
+  const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
+
+  useEffect(() => {
+    if (!currentRecipe) {
+      router.back();
+      return;
+    }
+    
+    // Start with overview audio
+    generateAndPlayOverview();
+  }, [currentRecipe]);
+
+  // Animate sound waves when playing
+  useEffect(() => {
+    if (isPlaying) {
+      startWaveAnimation();
+    } else {
+      stopWaveAnimation();
+    }
+  }, [isPlaying]);
+
+  const startWaveAnimation = () => {
+    const animations = waveAnimations.map((anim, index) => 
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, {
+            toValue: Math.random() * 0.8 + 0.2,
+            duration: 150 + Math.random() * 100,
+            useNativeDriver: false,
+          }),
+          Animated.timing(anim, {
+            toValue: 0.2,
+            duration: 150 + Math.random() * 100,
+            useNativeDriver: false,
+          }),
+        ]),
+        { iterations: -1 }
+      )
+    );
+
+    // Stagger the start times for a more natural wave effect
+    animations.forEach((anim, index) => {
+      setTimeout(() => anim.start(), index * 50);
+    });
+  };
+
+  const stopWaveAnimation = () => {
+    waveAnimations.forEach(anim => anim.stopAnimation());
+    waveAnimations.forEach(anim => anim.setValue(0.2));
+  };
+
+  const generateAndPlayOverview = async () => {
+    if (!currentRecipe) return;
+    
+    try {
+      setIsGeneratingAudio(true);
+      console.log('Generating overview audio...');
+      
+      const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
+      setCurrentAudio(overviewAudio);
+      
+      console.log('Playing overview audio...');
+      setIsGeneratingAudio(false);
+      setIsPlaying(true);
+      
+      // Simulate audio playback progress (replace with real audio player)
+      simulateAudioPlayback(15000); // 15 seconds for overview
+      
+    } catch (error) {
+      console.error('Failed to generate overview audio:', error);
+      setIsGeneratingAudio(false);
+      Alert.alert('Audio Error', 'Failed to generate overview audio. Please try again.');
+    }
+  };
+
+  const generateAndPlayIngredients = async () => {
+    if (!currentRecipe) return;
+    
+    try {
+      setIsGeneratingAudio(true);
+      console.log('Generating ingredients audio...');
+      
+      const ingredientsAudio = await TTSService.generateIngredientsAudio(currentRecipe);
+      setCurrentAudio(ingredientsAudio);
+      
+      console.log('Playing ingredients audio...');
+      setIsGeneratingAudio(false);
+      setIsPlaying(true);
+      
+      // Calculate estimated time based on ingredients count
+      const estimatedTime = currentRecipe.ingredients.length * 3000 + 5000; // 3s per ingredient + 5s intro
+      simulateAudioPlayback(estimatedTime);
+      
+    } catch (error) {
+      console.error('Failed to generate ingredients audio:', error);
+      setIsGeneratingAudio(false);
+      Alert.alert('Audio Error', 'Failed to generate ingredients audio. Please try again.');
+    }
+  };
+
+  const generateAndPlayCurrentStep = async () => {
+    if (!currentRecipe) return;
+    
+    const currentStep = currentRecipe.processedSteps[currentStepIndex];
+    if (!currentStep) return;
+    
+    try {
+      setIsGeneratingAudio(true);
+      console.log(`Generating audio for step ${currentStepIndex + 1}...`);
+      
+      const previousStep = currentStepIndex > 0 ? currentRecipe.processedSteps[currentStepIndex - 1] : undefined;
+      const nextStep = currentStepIndex < currentRecipe.processedSteps.length - 1 
+        ? currentRecipe.processedSteps[currentStepIndex + 1] 
+        : undefined;
+
+      const stepAudio = await TTSService.generateStepAudio(
+        currentStep,
+        currentStepIndex,
+        currentRecipe.processedSteps.length,
+        previousStep,
+        nextStep
+      );
+      
+      setCurrentAudio(stepAudio);
+      
+      console.log(`Playing step ${currentStepIndex + 1} audio...`);
+      setIsGeneratingAudio(false);
+      setIsPlaying(true);
+      
+      // Estimate time based on instruction length
+      const estimatedTime = Math.max(8000, currentStep.instruction.length * 100);
+      simulateAudioPlayback(estimatedTime);
+      
+    } catch (error) {
+      console.error(`Failed to generate step ${currentStepIndex + 1} audio:`, error);
+      setIsGeneratingAudio(false);
+      Alert.alert('Audio Error', `Failed to generate audio for step ${currentStepIndex + 1}. Please try again.`);
+    }
+  };
+
+  const simulateAudioPlayback = (duration: number) => {
+    setProgress(0);
+    const interval = 100; // Update every 100ms
+    const totalSteps = duration / interval;
+    let currentStep = 0;
+
+    const progressInterval = setInterval(() => {
+      currentStep++;
+      const newProgress = (currentStep / totalSteps) * 100;
+      setProgress(newProgress);
+
+      if (currentStep >= totalSteps) {
+        clearInterval(progressInterval);
+        setIsPlaying(false);
+        setProgress(100);
+        
+        // Auto-advance to next phase
+        setTimeout(() => {
+          handleNext();
+        }, 1000);
+      }
+    }, interval);
+  };
+
+  const handleNext = () => {
+    console.log('Next command received');
+    
+    if (currentPhase === 'overview') {
+      setCurrentPhase('ingredients');
+      generateAndPlayIngredients();
+    } else if (currentPhase === 'ingredients') {
+      setCurrentPhase('cooking');
+      generateAndPlayCurrentStep();
+    } else if (currentPhase === 'cooking') {
+      if (currentStepIndex < currentRecipe!.processedSteps.length - 1) {
+        setCurrentStepIndex(currentStepIndex + 1);
+        generateAndPlayCurrentStep();
+      } else {
+        // Recipe complete
+        Alert.alert('Cooking Complete!', 'Congratulations! You\'ve finished cooking. Enjoy your delicious meal!', [
+          { text: 'Done', onPress: () => router.push('/(tabs)') }
+        ]);
+      }
+    }
+  };
+
+  const handlePause = () => {
+    setIsPlaying(false);
+    console.log('Pause command received');
+  };
+
+  const handleBack = () => {
+    router.back();
+  };
+
+  if (!currentRecipe) {
+    return null;
+  }
+
+  const getCurrentPhaseTitle = () => {
+    switch (currentPhase) {
+      case 'overview':
+        return currentRecipe.title;
+      case 'ingredients':
+        return 'Ingredients List';
+      case 'cooking':
+        return `Step ${currentStepIndex + 1} of ${currentRecipe.processedSteps.length}`;
+      default:
+        return currentRecipe.title;
+    }
+  };
+
+  const getCurrentContent = () => {
+    switch (currentPhase) {
+      case 'overview':
+        return `Welcome! Let's cook ${currentRecipe.title}`;
+      case 'ingredients':
+        return 'Going through ingredients...';
+      case 'cooking':
+        return currentRecipe.processedSteps[currentStepIndex]?.instruction || '';
+      default:
+        return '';
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+          <Ionicons name="chevron-back" size={24} color="#333" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Hands-Free Cooking</Text>
+      </View>
+
+      {/* Recipe Title */}
+      <Text style={styles.recipeTitle}>{getCurrentPhaseTitle()}</Text>
+
+      {/* Sound Wave Visualization */}
+      <View style={styles.soundWaveContainer}>
+        {isGeneratingAudio ? (
+          <View style={styles.generatingContainer}>
+            <Ionicons name="volume-high" size={40} color="#4285F4" />
+            <Text style={styles.generatingText}>Generating audio...</Text>
+          </View>
+        ) : (
+          <View style={styles.waveContainer}>
+            {waveAnimations.map((anim, index) => (
+              <Animated.View
+                key={index}
+                style={[
+                  styles.wave,
+                  {
+                    height: anim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [4, 80],
+                    }),
+                    backgroundColor: isPlaying ? '#4285F4' : '#E0E0E0',
+                  },
+                ]}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* Progress Bar */}
+      <View style={styles.progressContainer}>
+        <Text style={styles.progressText}>Progress: {Math.round(progress)}%</Text>
+        <View style={styles.progressBar}>
+          <View style={[styles.progressFill, { width: `${progress}%` }]} />
+        </View>
+      </View>
+
+      {/* Current Content */}
+      <View style={styles.contentContainer}>
+        <Text style={styles.contentText}>{getCurrentContent()}</Text>
+      </View>
+
+      {/* Voice Commands Help */}
+      <View style={styles.commandsContainer}>
+        <Text style={styles.commandsTitle}>Voice Commands:</Text>
+        <Text style={styles.commandText}>Say "Next" to continue</Text>
+        <Text style={styles.commandText}>Say "Pause" to pause</Text>
+        <Text style={styles.commandText}>Say "Repeat" to replay</Text>
+      </View>
+
+      {/* Manual Controls (for testing) */}
+      <View style={styles.controlsContainer}>
+        <TouchableOpacity 
+          style={[styles.controlButton, styles.pauseButton]}
+          onPress={handlePause}
+          disabled={!isPlaying}
+        >
+          <Ionicons name="pause" size={20} color="white" />
+          <Text style={styles.controlButtonText}>Pause</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.controlButton, styles.nextButton]}
+          onPress={handleNext}
+          disabled={isPlaying || isGeneratingAudio}
+        >
+          <Ionicons name="play-forward" size={20} color="white" />
+          <Text style={styles.controlButtonText}>Next</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFE',
+    paddingHorizontal: 20,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 20,
+    paddingBottom: 20,
+  },
+  backButton: {
+    marginRight: 12,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1a1a1a',
+    flex: 1,
+  },
+  recipeTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1a1a1a',
+    textAlign: 'center',
+    marginBottom: 30,
+  },
+  soundWaveContainer: {
+    height: 120,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  generatingContainer: {
+    alignItems: 'center',
+  },
+  generatingText: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 8,
+  },
+  waveContainer: {
+    flexDirection: 'row',
+    alignItems: 'end',
+    height: 80,
+    justifyContent: 'center',
+  },
+  wave: {
+    width: 3,
+    marginHorizontal: 1,
+    borderRadius: 2,
+    minHeight: 4,
+  },
+  progressContainer: {
+    marginBottom: 30,
+  },
+  progressText: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  progressBar: {
+    height: 4,
+    backgroundColor: '#E0E0E0',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#4285F4',
+    borderRadius: 2,
+  },
+  contentContainer: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 30,
+    minHeight: 80,
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  contentText: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#1a1a1a',
+    textAlign: 'center',
+  },
+  commandsContainer: {
+    backgroundColor: '#E3F2FD',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+  },
+  commandsTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1565C0',
+    marginBottom: 8,
+  },
+  commandText: {
+    fontSize: 14,
+    color: '#1976D2',
+    marginBottom: 4,
+  },
+  controlsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 20,
+  },
+  controlButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    minWidth: 100,
+    justifyContent: 'center',
+  },
+  pauseButton: {
+    backgroundColor: '#FF9800',
+  },
+  nextButton: {
+    backgroundColor: '#4CAF50',
+  },
+  controlButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+});

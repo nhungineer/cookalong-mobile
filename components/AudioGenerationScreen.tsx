@@ -47,47 +47,65 @@ export default function AudioGenerationScreen() {
   const generateAudioContent = async () => {
     if (!currentRecipe) return;
 
-    // Simulate audio preparation without actual generation
-    const totalSteps = generationSteps.length;
-    let currentStep = 0;
+    try {
+      const totalSteps = generationSteps.length;
+      let currentStep = 0;
 
-    const stepInterval = setInterval(() => {
-      if (currentStep < totalSteps) {
-        // Update visual progress
-        setCurrentStepIndex(currentStep + 1);
-        const progressValue = ((currentStep + 1) / totalSteps) * 100;
-        setVisualProgress(progressValue);
+      const stepInterval = setInterval(async () => {
+        if (currentStep < totalSteps) {
+          // Update visual progress
+          setCurrentStepIndex(currentStep + 1);
+          const progressValue = ((currentStep + 1) / totalSteps) * 100;
+          setVisualProgress(progressValue);
 
-        // Update step completion
-        setSteps(prevSteps => 
-          prevSteps.map((step, index) => ({
-            ...step,
-            completed: index <= currentStep
-          }))
-        );
+          // Update step completion
+          setSteps(prevSteps => 
+            prevSteps.map((step, index) => ({
+              ...step,
+              completed: index <= currentStep
+            }))
+          );
 
-        // Animate progress circle
-        Animated.timing(animatedValue, {
-          toValue: progressValue / 100,
-          duration: 600,
-          useNativeDriver: false,
-        }).start();
+          // Animate progress circle
+          Animated.timing(animatedValue, {
+            toValue: progressValue / 100,
+            duration: 600,
+            useNativeDriver: false,
+          }).start();
 
-        currentStep++;
-      } else {
-        clearInterval(stepInterval);
-        setIsComplete(true);
-        setVisualProgress(100);
-      }
-    }, 800); // Faster progression since we're not generating audio
+          // Generate overview audio in the first step only
+          if (currentStep === 0) {
+            try {
+              console.log('Generating overview audio...');
+              const overviewAudio = await TTSService.generateOverviewAudio(currentRecipe);
+              console.log('Overview audio generated successfully');
+              // Cache the overview audio for later playback
+              // TODO: Store in cooking store cache
+            } catch (error) {
+              console.warn('Failed to generate overview audio:', error);
+            }
+          }
 
-    return () => clearInterval(stepInterval);
+          currentStep++;
+        } else {
+          clearInterval(stepInterval);
+          setIsComplete(true);
+          setVisualProgress(100);
+        }
+      }, 1200); // Allow time for audio generation in first step
+
+      return () => clearInterval(stepInterval);
+    } catch (error) {
+      console.error('Error during audio preparation:', error);
+      setIsComplete(true);
+      setVisualProgress(100);
+    }
   };
 
   const handleCookAlong = () => {
-    // Navigate to cooking mode - audio will be generated on-demand
-    console.log('Start cooking with on-demand audio');
-    router.push('/cooking');
+    // Navigate to hands-free cooking mode
+    console.log('Start hands-free cooking with overview audio');
+    router.push('/handsfree-cooking');
   };
 
   const handlePreviewAudio = () => {

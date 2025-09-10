@@ -75,54 +75,91 @@ class TTSService {
   ): string {
     let script = '';
 
-    // Introduction for first step
-    if (stepIndex === 0) {
-      script += "Let's start cooking! ";
-    }
-
-    // Reference previous step for context
-    if (previousStep && stepIndex > 0) {
-      script += "Now that we've completed the previous step, ";
-    }
-
-    // Current step instruction
-    script += `Step ${stepIndex + 1}: ${currentStep.instruction}`;
-
-    // Add safety warnings if present
+    // Safety warnings BEFORE the step instruction (as per coaching script)
     if (currentStep.safetyWarnings && currentStep.safetyWarnings.length > 0) {
-      script += ` Important safety note: ${currentStep.safetyWarnings.join('. ')}.`;
+      script += `Before we start this step, important safety warning: ${currentStep.safetyWarnings.join('. ')}. `;
     }
 
-    // Add timer information
+    // Break down complex steps into atomic actions
+    const instruction = currentStep.instruction;
+    
+    // Reference previous steps only when gap is more than 3 steps
+    if (previousStep && stepIndex > 3) {
+      script += `Remember the mixture we set aside in step ${stepIndex - 2}? `;
+    }
+
+    // Current step with coaching tone
+    script += `${instruction}`;
+
+    // Add timer information with clear instruction
     if (currentStep.hasTimer && currentStep.timerDuration) {
-      script += ` Set a timer for ${currentStep.timerDuration}.`;
+      const minutes = Math.floor(currentStep.timerDuration / 60);
+      const seconds = currentStep.timerDuration % 60;
+      if (minutes > 0) {
+        script += ` Set a timer for ${minutes} minute${minutes > 1 ? 's' : ''}`;
+        if (seconds > 0) script += ` and ${seconds} seconds`;
+      } else {
+        script += ` Set a timer for ${seconds} seconds`;
+      }
+      script += `.`;
     }
 
-    // Preview next step for preparation
-    if (nextStep && stepIndex < totalSteps - 1) {
-      script += ` While you're doing this, you can prepare for the next step: ${nextStep.instruction.substring(0, 50)}...`;
+    // Pause instruction for steps that take more than a minute
+    if (currentStep.estimatedTime && currentStep.estimatedTime > 60) {
+      script += ` When you're done, just say 'Next' and I'll be back.`;
     }
 
     // Conclusion for last step
     if (stepIndex === totalSteps - 1) {
-      script += " And that completes your recipe! Enjoy your cooking!";
+      script += " And that completes your recipe! Enjoy your delicious meal!";
     }
 
     return script;
   }
 
+  // Create overview audio following the coaching script
+  private createOverviewAudio(recipe: Recipe): string {
+    let script = `Welcome to ${recipe.title}! Let me give you a quick overview. `;
+    
+    // Total time and skill level
+    const totalTime = recipe.totalTime ? `This recipe will take about ${Math.round(recipe.totalTime / 60)} minutes to complete. ` : '';
+    script += totalTime;
+    
+    script += `The skill level required is ${recipe.difficulty}. `;
+    
+    // Additional guidance for intermediate/advanced
+    if (recipe.difficulty === 'intermediate' || recipe.difficulty === 'advanced') {
+      script += `Since this is ${recipe.difficulty} level, I'll give you specific guidance and tips to ensure success. `;
+    }
+    
+    // High-level steps overview
+    script += `Here's what we'll be doing: `;
+    const keySteps = recipe.processedSteps.slice(0, 3).map(step => 
+      step.instruction.split('.')[0]
+    ).join(', then ');
+    script += keySteps;
+    
+    if (recipe.processedSteps.length > 3) {
+      script += `, and ${recipe.processedSteps.length - 3} more steps to finish. `;
+    }
+    
+    script += ` Are you ready to start? Let's begin with the ingredients.`;
+    
+    return script;
+  }
+
   private createIngredientsAudio(recipe: Recipe): string {
-    let script = `For this ${recipe.title}, you'll need the following ingredients: `;
+    let script = `Now let's go through your ingredients and equipment slowly. Make sure you have everything before we start cooking. `;
     
     recipe.ingredients.forEach((ingredient: Ingredient, index: number) => {
-      if (index === recipe.ingredients.length - 1) {
-        script += `and ${ingredient.amount} ${ingredient.unit} of ${ingredient.name}.`;
-      } else {
-        script += `${ingredient.amount} ${ingredient.unit} of ${ingredient.name}, `;
+      script += `${ingredient.amount} ${ingredient.unit} of ${ingredient.name}. `;
+      // Add natural pauses between ingredients
+      if (index < recipe.ingredients.length - 1) {
+        script += "... "; 
       }
     });
-
-    script += " Make sure you have everything ready before we start cooking.";
+    
+    script += " Have you got everything? If you're ready to proceed to the cooking method, just say 'Next' and I'll guide you through each step.";
     return script;
   }
 
@@ -142,8 +179,8 @@ class TTSService {
         nextStep
       );
 
-      // Add voice instructions for Australian English female voice
-      const promptWithVoice = `Please read this cooking instruction in a clear, friendly Australian English female voice at a slightly slower pace for clarity: "${text}"`;
+      // Add voice instructions for coaching tone
+      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this in a clear Australian English female voice: "${text}"`;
 
       const request: GeminiTTSRequest = {
         contents: [{
@@ -194,8 +231,8 @@ class TTSService {
     try {
       const text = this.createIngredientsAudio(recipe);
 
-      // Add voice instructions for Australian English female voice
-      const promptWithVoice = `Please read this ingredients list in a clear, friendly Australian English female voice at a slightly slower pace for clarity: "${text}"`;
+      // Add voice instructions for coaching tone
+      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this ingredients list in a clear Australian English female voice: "${text}"`;
 
       const request: GeminiTTSRequest = {
         contents: [{
@@ -238,6 +275,59 @@ class TTSService {
       return data.candidates[0].content.parts[0].inlineData.data;
     } catch (error) {
       console.error('Error generating ingredients audio:', error);
+      throw error;
+    }
+  }
+
+  // Generate overview audio
+  async generateOverviewAudio(recipe: Recipe): Promise<string> {
+    try {
+      const text = this.createOverviewAudio(recipe);
+
+      // Add voice instructions for coaching tone
+      const promptWithVoice = `Act like a confident, directive cooking coach with a friendly manner. Read this recipe overview in a clear Australian English female voice: "${text}"`;
+
+      const request: GeminiTTSRequest = {
+        contents: [{
+          parts: [{
+            text: promptWithVoice
+          }]
+        }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: 'Kore'
+              }
+            }
+          }
+        }
+      };
+
+      const response = await fetch(`${this.baseUrl}?key=${this.apiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey,
+        },
+        body: JSON.stringify(request)
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Gemini TTS API error: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+
+      const data: GeminiTTSResponse = await response.json();
+      
+      if (!data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data) {
+        throw new Error('No audio data received from Gemini TTS');
+      }
+
+      return data.candidates[0].content.parts[0].inlineData.data;
+    } catch (error) {
+      console.error('Error generating overview audio:', error);
       throw error;
     }
   }
