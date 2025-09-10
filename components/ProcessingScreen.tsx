@@ -12,10 +12,12 @@ interface ProcessingStep {
 
 export default function ProcessingScreen() {
   const { currentRecipe, isProcessingImage } = useCookingStore();
-  const [progress, setProgress] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
   const animatedValue = new Animated.Value(0);
+  
+  // Calculate progress and completion based on ACTUAL state
+  const progress = isProcessingImage ? (currentStepIndex + 1) * 25 : 100;
+  const isComplete = !isProcessingImage && currentRecipe;
 
   const processingSteps: ProcessingStep[] = [
     { id: 'content', label: 'Content check', completed: false },
@@ -24,66 +26,31 @@ export default function ProcessingScreen() {
     { id: 'coherence', label: 'Coherence check', completed: false },
   ];
 
-  const [steps, setSteps] = useState(processingSteps);
+  // Calculate steps completion based on processing state
+  const steps = processingSteps.map((step, index) => ({
+    ...step,
+    completed: index < currentStepIndex || isComplete
+  }));
 
   useEffect(() => {
-    // Simulate processing steps
-    const stepDuration = 800; // 800ms per step
-    const totalSteps = processingSteps.length;
+    // Animate visual steps while processing
+    if (isProcessingImage && currentStepIndex < 4) {
+      const stepTimer = setTimeout(() => {
+        setCurrentStepIndex(prev => Math.min(prev + 1, 3));
+      }, 800);
+      return () => clearTimeout(stepTimer);
+    }
+  }, [currentStepIndex, isProcessingImage]);
 
-    const processSteps = () => {
-      let currentStep = 0;
-      
-      const stepInterval = setInterval(() => {
-        if (currentStep < totalSteps) {
-          // Update step completion
-          setSteps(prevSteps => 
-            prevSteps.map((step, index) => ({
-              ...step,
-              completed: index <= currentStep
-            }))
-          );
-          
-          // Update progress (80% to 100%)
-          const progressValue = 80 + (currentStep + 1) * (20 / totalSteps);
-          setProgress(progressValue);
-          setCurrentStepIndex(currentStep);
-          
-          // Animate progress circle from 0 to current progress
-          Animated.timing(animatedValue, {
-            toValue: (progressValue - 80) / 20, // Scale to 0-1 for animation
-            duration: stepDuration * 0.8,
-            useNativeDriver: false,
-          }).start();
-          
-          currentStep++;
-        } else {
-          clearInterval(stepInterval);
-          // Processing animation complete - now wait for actual recipe data
-          setProgress(100);
-          
-          const waitForRecipe = () => {
-            if (currentRecipe && !isProcessingImage) {
-              setIsComplete(true);
-            } else {
-              // Check again in 200ms
-              setTimeout(waitForRecipe, 200);
-            }
-          };
-          
-          // Start checking for recipe after a brief delay
-          setTimeout(waitForRecipe, 300);
-        }
-      }, stepDuration);
-    };
-
-    // Start processing simulation
-    const startDelay = setTimeout(processSteps, 300);
-    
-    return () => {
-      clearTimeout(startDelay);
-    };
-  }, []);
+  useEffect(() => {
+    // Animate progress circle based on actual state
+    const targetProgress = progress / 100;
+    Animated.timing(animatedValue, {
+      toValue: targetProgress,
+      duration: 600,
+      useNativeDriver: false,
+    }).start();
+  }, [progress]);
 
   const handleReviewRecipe = () => {
     // Recipe should always be available when button is shown
