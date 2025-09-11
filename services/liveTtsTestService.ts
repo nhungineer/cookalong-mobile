@@ -70,13 +70,30 @@ export class LiveTtsTestService {
         
         this.websocket.onerror = (error) => {
           console.error('❌ WebSocket connection error:', error);
+          console.error('❌ Error details:', {
+            type: error.type,
+            target: error.target,
+            timeStamp: error.timeStamp
+          });
           this.isConnected = false;
           reject(error);
         };
         
         this.websocket.onclose = (event) => {
           console.log('🔌 WebSocket connection closed:', event.code, event.reason);
+          console.log('🔍 Close event details:', {
+            code: event.code,
+            reason: event.reason,
+            wasClean: event.wasClean
+          });
           this.isConnected = false;
+          
+          // Provide specific error messages for common close codes
+          if (event.code === 1007) {
+            console.error('❌ 1007 Error: Invalid frame payload data - likely malformed setup message');
+          } else if (event.code === 1000) {
+            console.log('✅ Normal closure');
+          }
         };
         
         this.websocket.onmessage = (event) => {
@@ -108,20 +125,20 @@ export class LiveTtsTestService {
 
     const setupMessage = {
       setup: {
-        model: "models/gemini-live-2.5-flash-preview", // Correct model path
+        model: "models/gemini-2.0-flash-exp", // Use the correct Live API model
         generationConfig: {
-          responseModalities: ["AUDIO", "TEXT"], // Request both for debugging
+          responseModalities: ["AUDIO"], // Start with audio only to avoid conflicts
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: "Kore" // Australian English voice
+                voiceName: "Aoede" // Use a supported voice
               }
             }
           }
         },
         systemInstruction: {
           parts: [{
-            text: "You are a confident, directive cooking coach with a friendly manner. Respond in clear Australian English."
+            text: "You are a confident cooking coach with a friendly manner."
           }]
         }
       }
