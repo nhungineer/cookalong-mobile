@@ -108,13 +108,13 @@ export class LiveTtsTestService {
 
     const setupMessage = {
       setup: {
-        model: "models/gemini-live-2.5-flash-preview",
+        model: "models/gemini-live-2.5-flash-preview", // Correct model path
         generationConfig: {
           responseModalities: ["AUDIO", "TEXT"], // Request both for debugging
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: "Kore" // Same Australian English voice
+                voiceName: "Kore" // Australian English voice
               }
             }
           }
@@ -128,6 +128,7 @@ export class LiveTtsTestService {
     };
 
     console.log('📤 Sending setup message to Live API...');
+    console.log('📋 Setup message:', JSON.stringify(setupMessage, null, 2));
     this.websocket.send(JSON.stringify(setupMessage));
   }
 
@@ -194,6 +195,7 @@ export class LiveTtsTestService {
     };
 
     console.log('📤 Sending test message for audio generation...');
+    console.log('📋 Client message:', JSON.stringify(testMessage, null, 2));
     this.websocket.send(JSON.stringify(testMessage));
   }
 

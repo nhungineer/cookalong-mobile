@@ -33,7 +33,7 @@ class AudioDebugger {
   /**
    * Download file in browser (web only)
    */
-  private downloadInBrowser(base64Data: string, filename: string): void {
+  private downloadInBrowser(base64Data: string, filename: string, mimeType: string = 'audio/wav'): void {
     try {
       // Convert base64 to blob
       const byteCharacters = atob(base64Data);
@@ -44,20 +44,33 @@ class AudioDebugger {
       }
       
       const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'audio/mp3' });
+      const blob = new Blob([byteArray], { type: mimeType });
       
       // Create download link
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${filename}.mp3`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      link.download = `${filename}.wav`;
       
-      console.log(`💾 Browser download triggered: ${filename}.mp3`);
-      console.log(`📏 File size: ${base64Data.length} base64 chars (~${Math.round(base64Data.length * 0.75 / 1024)}KB)`);
+      // Use user interaction to trigger download
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      
+      // Add click event listener
+      link.addEventListener('click', () => {
+        console.log(`💾 Browser download triggered: ${filename}.wav`);
+        console.log(`📏 File size: ${base64Data.length} base64 chars (~${Math.round(base64Data.length * 0.75 / 1024)}KB)`);
+        
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, 100);
+      });
+      
+      // Trigger the download
+      link.click();
+      
     } catch (error) {
       console.error('❌ Browser download error:', error);
     }
@@ -96,8 +109,8 @@ class AudioDebugger {
       const filename = `step_${stepId}_${timestamp}`;
 
       if (Platform.OS === 'web') {
-        this.downloadInBrowser(base64Audio, filename);
-        return `browser_download:${filename}.mp3`;
+        this.downloadInBrowser(base64Audio, filename, 'audio/wav');
+        return `browser_download:${filename}.wav`;
       } else {
         await this.ensureDebugDir();
         const filePath = `${this.debugDir}${filename}.mp3`;
@@ -160,8 +173,8 @@ class AudioDebugger {
   async saveCustomAudio(base64Data: string, filename: string): Promise<string | null> {
     try {
       if (Platform.OS === 'web') {
-        this.downloadInBrowser(base64Data, filename);
-        return `browser_download:${filename}.mp3`;
+        this.downloadInBrowser(base64Data, filename, 'audio/wav');
+        return `browser_download:${filename}.wav`;
       } else {
         await this.ensureDebugDir();
         
