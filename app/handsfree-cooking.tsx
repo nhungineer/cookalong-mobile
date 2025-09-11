@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
 import TTSService from '@/services/ttsService';
 import AudioDebugger from '@/utils/audioDebug';
+import LiveTtsTestService from '@/services/liveTtsTestService';
 
 type CookingPhase = 'overview' | 'ingredients' | 'cooking';
 
@@ -535,6 +536,23 @@ export default function HandsFreeCookingScreen() {
           <Ionicons name="bug" size={20} color="white" />
           <Text style={styles.controlButtonText}>Debug</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.controlButton, styles.testButton]}
+          onPress={async () => {
+            console.log('🧪 Testing Live API WebSocket connection...');
+            try {
+              await LiveTtsTestService.runPhase1Test();
+              Alert.alert('Live API Test', 'Phase 1 test started. Check console for detailed results.');
+            } catch (error) {
+              console.error('❌ Live API test failed:', error);
+              Alert.alert('Live API Test Failed', `Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            }
+          }}
+        >
+          <Ionicons name="radio" size={20} color="white" />
+          <Text style={styles.controlButtonText}>Test Live</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -672,6 +690,9 @@ const styles = StyleSheet.create({
   },
   debugButton: {
     backgroundColor: '#FF6B35',
+  },
+  testButton: {
+    backgroundColor: '#9C27B0',
   },
   controlButtonText: {
     color: 'white',
