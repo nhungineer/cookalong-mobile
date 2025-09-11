@@ -539,15 +539,18 @@ export default function HandsFreeCookingScreen() {
 
         <TouchableOpacity 
           style={[styles.controlButton, styles.testButton]}
-          onPress={async () => {
-            console.log('🧪 Testing Live API WebSocket connection...');
-            try {
-              await LiveTtsTestService.runPhase1Test();
-              Alert.alert('Live API Test', 'Phase 1 test started. Check console for detailed results.');
-            } catch (error) {
-              console.error('❌ Live API test failed:', error);
-              Alert.alert('Live API Test Failed', `Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-            }
+          onPress={() => {
+            console.log('🧪 Starting Live API WebSocket test...');
+            // Run test without awaiting to avoid React navigation conflicts
+            setTimeout(async () => {
+              try {
+                await LiveTtsTestService.runPhase1Test();
+                console.log('✅ Live API Phase 1 test completed - check console for results');
+              } catch (error) {
+                console.error('❌ Live API test failed:', error);
+              }
+            }, 100); // Small delay to let React settle
+            Alert.alert('Live API Test', 'Phase 1 test starting. Check console for detailed results.');
           }}
         >
           <Ionicons name="radio" size={20} color="white" />
