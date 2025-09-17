@@ -13,7 +13,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Redirect, useRootNavigationState } from 'expo-router';
 import { useCookingStore } from '@/store/cookingStore';
 import TTSService from '@/services/ttsService';
 import AudioDebugger from '@/utils/audioDebug';
@@ -23,6 +23,13 @@ type CookingPhase = 'overview' | 'ingredients' | 'cooking';
 
 export default function HandsFreeCookingScreen() {
   const { currentRecipe } = useCookingStore();
+  
+  // Wait for router to be ready before doing any navigation
+  const rootState = useRootNavigationState();
+  if (!rootState?.key) return null;
+  
+  // Declarative redirect if no recipe - prevents navigation mounting issues
+  if (!currentRecipe) return <Redirect href="/(tabs)" />;
   const [currentPhase, setCurrentPhase] = useState<CookingPhase>('overview');
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -37,12 +44,6 @@ export default function HandsFreeCookingScreen() {
   const waveAnimations = useRef(Array.from({ length: 20 }, () => new Animated.Value(0.2))).current;
 
   useEffect(() => {
-    if (!currentRecipe) {
-      // Use replace instead of back to avoid navigation mounting issues
-      router.replace('/');
-      return;
-    }
-    
     // Start with overview audio only once
     if (!hasStarted) {
       setHasStarted(true);
@@ -53,7 +54,7 @@ export default function HandsFreeCookingScreen() {
     return () => {
       console.log('🧹 Cleanup: component unmounting');
     };
-  }, [currentRecipe, hasStarted]);
+  }, [hasStarted]);
 
   // Animate sound waves when playing
   useEffect(() => {
@@ -347,7 +348,7 @@ export default function HandsFreeCookingScreen() {
       } else {
         // Recipe complete
         Alert.alert('Cooking Complete!', 'Congratulations! You\'ve finished cooking. Enjoy your delicious meal!', [
-          { text: 'Done', onPress: () => router.push('/(tabs)') }
+          { text: 'Done', onPress: () => router.replace('/(tabs)') }
         ]);
       }
     }
