@@ -1,0 +1,109 @@
+        async function generateSpeechWithGemini(text) {
+            const isMultiSpeaker = speakerMode.value === 'multi';
+            
+            // Prepare the text for multi-speaker if selected
+            let processedText = text;
+            if (isMultiSpeaker) {
+                // Format for TTS multi-speaker (following documentation pattern)
+                if (!text.includes('Host:') && !text.includes('Chef:')) {
+                    // Convert single text to multi-speaker format
+                    processedText = `TTS the following conversation between Host and Chef:\n${text.replace(/Host:/g, 'Host:').replace(/Chef:/g, 'Chef:')}`;
+                } else {
+                    processedText = `TTS the following conversation between Host and Chef:\n${text}`;
+                }
+            }
+
+            const speechConfig = isMultiSpeaker ? {
+                multiSpeakerVoiceConfig: {
+                    speakerVoiceConfigs: [
+                        {
+                            speaker: 'Host',
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: selectedVoice }
+                            }
+                        },
+                        {
+                            speaker: 'Chef',
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: 'Puck' }
+                            }
+                        }
+                    ]
+                }
+            } : {
+                voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: selectedVoice }
+                }
+            };
+
+            const response = await ai.models.generateContent({
+                model: "gemini-2.5-flash-preview-tts",
+                contents: [{ text: processedText }],
+                config: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: speechConfig
+                }
+            });
+
+            // Get the audio data
+            const audioData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            
+            if (!audioData) {
+                throw new Error('No audio data received from API');
+            }
+
+            // Convert base64 to audio blob and display
+            // The API returns PCM data, we'll create an audio blob that browsers can handle
+            const audioBlob = base64ToBlob(audioData, 'audio/wav');
+            const audioUrl = URL.createObjectURL(audioBlob);
+            
+            displayGeneratedAudio(audioUrl, processedText, isMultiSpeaker);
+        }
+
+        function base64ToBlob(base64, mimeType) {
+            const byteCharacters = atob(base64);
+            const pcmData = new ArrayBuffer(byteCharacters.length);
+            const pcmView = new Uint8Array(pcmData);
+            
+            for (let i = 0; i < byteCharacters.length; i++) {
+                pcmView[i] = byteCharacters.charCodeAt(i);
+            }
+            
+            // Create proper WAV file with header for better Mac compatibility
+            const wavData = createWavFile(pcmData, 24000, 1, 16); // 24kHz, mono, 16-bit
+            return new Blob([wavData], { type: 'audio/wav' });
+        }
+
+        function createWavFile(pcmData, sampleRate, channels, bitsPerSample) {
+            const length = pcmData.byteLength;
+            const buffer = new ArrayBuffer(44 + length);
+            const view = new DataView(buffer);
+            
+            // WAV file header
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+            
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + length, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, channels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * channels * bitsPerSample / 8, true);
+            view.setUint16(32, channels * bitsPerSample / 8, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(36, 'data');
+            view.setUint32(40, length, true);
+            
+            // Copy PCM data
+            const pcmView = new Uint8Array(pcmData);
+            const wavView = new Uint8Array(buffer);
+            wavView.set(pcmView, 44);
+            
+            return buffer;
+        }

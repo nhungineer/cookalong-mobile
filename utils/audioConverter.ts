@@ -5,7 +5,7 @@
 
 export class AudioConverter {
   /**
-   * Convert base64 PCM data to WAV format
+   * Convert base64 PCM data to WAV format (matching working demo)
    * @param base64PCM - Base64 encoded PCM data from Gemini
    * @param sampleRate - Sample rate in Hz (default: 24000)
    * @param channels - Number of channels (default: 1 for mono)
@@ -22,55 +22,25 @@ export class AudioConverter {
       console.log('🔄 Converting PCM to WAV format...');
       console.log(`📊 Specs: ${sampleRate}Hz, ${channels}ch, ${bitDepth}bit`);
       
-      // Decode base64 PCM data to binary
-      const pcmData = this.base64ToArrayBuffer(base64PCM);
-      const pcmLength = pcmData.byteLength;
-      
-      console.log(`📏 PCM data length: ${pcmLength} bytes`);
-      
-      // Calculate WAV file parameters
-      const bytesPerSample = bitDepth / 8;
-      const blockAlign = channels * bytesPerSample;
-      const byteRate = sampleRate * blockAlign;
-      const wavLength = pcmLength + 44; // PCM data + 44-byte WAV header
-      
-      // Create WAV file buffer
-      const wavBuffer = new ArrayBuffer(wavLength);
-      const view = new DataView(wavBuffer);
-      
-      let offset = 0;
-      
-      // WAV Header (44 bytes total)
-      
-      // RIFF chunk descriptor (12 bytes)
-      this.writeString(view, offset, 'RIFF'); offset += 4;
-      view.setUint32(offset, wavLength - 8, true); offset += 4; // File size - 8
-      this.writeString(view, offset, 'WAVE'); offset += 4;
-      
-      // fmt subchunk (24 bytes)
-      this.writeString(view, offset, 'fmt '); offset += 4;
-      view.setUint32(offset, 16, true); offset += 4; // Subchunk size
-      view.setUint16(offset, 1, true); offset += 2;  // Audio format (1 = PCM)
-      view.setUint16(offset, channels, true); offset += 2;
-      view.setUint32(offset, sampleRate, true); offset += 4;
-      view.setUint32(offset, byteRate, true); offset += 4;
-      view.setUint16(offset, blockAlign, true); offset += 2;
-      view.setUint16(offset, bitDepth, true); offset += 2;
-      
-      // data subchunk (8 bytes + data)
-      this.writeString(view, offset, 'data'); offset += 4;
-      view.setUint32(offset, pcmLength, true); offset += 4;
-      
-      // Copy PCM data
-      const wavView = new Uint8Array(wavBuffer);
+      // Decode base64 PCM data exactly like working demo
+      const byteCharacters = atob(base64PCM);
+      const pcmData = new ArrayBuffer(byteCharacters.length);
       const pcmView = new Uint8Array(pcmData);
-      wavView.set(pcmView, offset);
       
-      // Convert to base64
-      const wavBase64 = this.arrayBufferToBase64(wavBuffer);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        pcmView[i] = byteCharacters.charCodeAt(i);
+      }
+      
+      console.log(`📏 PCM data length: ${pcmData.byteLength} bytes`);
+      
+      // Create WAV file with header (matching working demo exactly)
+      const wavData = this.createWavFile(pcmData, sampleRate, channels, bitDepth);
+      
+      // Convert to base64 for data URI
+      const wavBase64 = this.arrayBufferToBase64(wavData);
       
       console.log('✅ PCM to WAV conversion successful');
-      console.log(`📦 WAV file size: ${wavBuffer.byteLength} bytes`);
+      console.log(`📦 WAV file size: ${wavData.byteLength} bytes`);
       
       return `data:audio/wav;base64,${wavBase64}`;
       
@@ -79,29 +49,60 @@ export class AudioConverter {
       throw error;
     }
   }
-  
+
   /**
-   * Write string to DataView at specified offset
+   * Create WAV file with proper header (based on working demo)
    */
-  private static writeString(view: DataView, offset: number, str: string): void {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
+  private static createWavFile(pcmData: ArrayBuffer, sampleRate: number, channels: number, bitsPerSample: number): ArrayBuffer {
+    const length = pcmData.byteLength;
+    const buffer = new ArrayBuffer(44 + length);
+    const view = new DataView(buffer);
+    
+    // Helper function to write strings
+    const writeString = (offset: number, string: string) => {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    };
+    
+    // WAV file header (exactly like working demo)
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + length, true);  // File size - 8 (matches working demo)
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);  // PCM format
+    view.setUint16(22, channels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * channels * bitsPerSample / 8, true);  // Byte rate
+    view.setUint16(32, channels * bitsPerSample / 8, true);  // Block align
+    view.setUint16(34, bitsPerSample, true);
+    writeString(36, 'data');
+    view.setUint32(40, length, true);
+    
+    // Copy PCM data
+    const pcmView = new Uint8Array(pcmData);
+    const wavView = new Uint8Array(buffer);
+    wavView.set(pcmView, 44);
+    
+    return buffer;
   }
   
   /**
-   * Convert base64 string to ArrayBuffer
+   * Create Blob for browser compatibility (like working demo)
    */
-  private static base64ToArrayBuffer(base64: string): ArrayBuffer {
-    const binaryString = atob(base64);
-    const length = binaryString.length;
-    const bytes = new Uint8Array(length);
+  static pcmToBlob(base64PCM: string): Blob {
+    const byteCharacters = atob(base64PCM);
+    const pcmData = new ArrayBuffer(byteCharacters.length);
+    const pcmView = new Uint8Array(pcmData);
     
-    for (let i = 0; i < length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      pcmView[i] = byteCharacters.charCodeAt(i);
     }
     
-    return bytes.buffer;
+    // Create proper WAV file with header for better compatibility (24kHz, mono, 16-bit)
+    const wavData = this.createWavFile(pcmData, 24000, 1, 16);
+    return new Blob([wavData], { type: 'audio/wav' });
   }
   
   /**
