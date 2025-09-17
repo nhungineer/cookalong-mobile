@@ -97,6 +97,12 @@ export default function HandsFreeCookingScreen() {
 
   // Configure iOS audio session for media playback
   const configureAudioSession = async () => {
+    // Skip audio session configuration on web (native-only API)
+    if (Platform.OS === 'web') {
+      console.log('🌐 Skipping audio session config on web');
+      return;
+    }
+    
     try {
       console.log('🎵 Configuring audio session for media playback...');
       await Audio.setAudioModeAsync({
@@ -116,67 +122,118 @@ export default function HandsFreeCookingScreen() {
 
   const playAudioFromBase64 = async (base64Audio: string) => {
     try {
-      // Configure audio session first (crucial for iOS)
-      await configureAudioSession();
-      
-      // Save base64 audio to app documents directory (more reliable than cache)
-      const audioFileUri = `${FileSystem.documentDirectory}audio_${Date.now()}.mp3`;
-      
-      // Debug: Check base64 data
       console.log('🔍 Base64 audio length:', base64Audio.length);
       console.log('🔍 Base64 starts with:', base64Audio.substring(0, 50));
       
       if (base64Audio.length < 1000) {
         throw new Error('Audio data too short - likely corrupted');
       }
-      
-      console.log('🔊 Saving audio to file...');
-      await FileSystem.writeAsStringAsync(audioFileUri, base64Audio, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
 
-      // Verify file was created
-      const fileInfo = await FileSystem.getInfoAsync(audioFileUri);
-      console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.exists ? (fileInfo as any).size : 'N/A');
-      
-      if (!fileInfo.exists || (fileInfo.exists && (!('size' in fileInfo) || fileInfo.size < 1000))) {
-        throw new Error('Audio file was not created properly or is too small');
+      // Platform-specific audio playback
+      if (Platform.OS === 'web') {
+        // Web: Use HTML5 Audio API directly with data URI
+        console.log('🌐 Using web audio playback...');
+        await playAudioOnWeb(base64Audio);
+      } else {
+        // Mobile: Use file-based approach
+        console.log('📱 Using mobile audio playback...');
+        await playAudioOnMobile(base64Audio);
       }
-      
-      console.log('🔊 Using static audio player (no recreation)...');
+    } catch (error) {
+      console.error('❌ Failed to play audio:', error);
+      setIsPlaying(false);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      Alert.alert('Playback Error', `Audio playback failed: ${errorMessage}`);
+    }
+  };
 
-      // Use the static player - don't recreate it!
-      console.log('🎵 Loading audio into static player...');
-      
-      // Load the audio file into the existing player
-      await staticPlayer.replace({ uri: audioFileUri });
-      
-      // Wait for audio to load
-      console.log('⏳ Waiting for audio to load...');
-      await new Promise(resolve => setTimeout(resolve, 1500));
+  const playAudioOnWeb = async (base64Audio: string) => {
+    console.log('🎵 Creating HTML5 audio element...');
+    
+    // Create HTML5 audio element using window.Audio to avoid conflict with expo-av
+    const audio = new (window as any).Audio();
+    
+    // Set up event handlers
+    audio.onloadstart = () => console.log('🔄 Audio loading started...');
+    audio.oncanplay = () => console.log('✅ Audio can play');
+    audio.onplay = () => {
+      console.log('▶️ Audio started playing');
+      setIsPlaying(true);
+    };
+    audio.onended = () => {
+      console.log('🏁 Audio finished playing');
+      setIsPlaying(false);
+    };
+    audio.onerror = (e: any) => {
+      console.error('❌ HTML5 audio error:', e);
+      setIsPlaying(false);
+    };
 
-      // Wait for player to have valid duration
-      let attempts = 0;
-      while (staticPlayer.duration === 0 && attempts < 10) {
-        console.log(`⏳ Loading attempt ${attempts + 1}, duration: ${staticPlayer.duration}`);
-        await new Promise(resolve => setTimeout(resolve, 500));
-        attempts++;
-      }
+    // Use the data URI directly
+    audio.src = base64Audio; // base64Audio already includes "data:audio/wav;base64,"
+    
+    console.log('🎵 Starting web audio playback...');
+    await audio.play();
+  };
 
-      // Verify player is ready
-      console.log('🔍 Static player state before play:', {
-        duration: staticPlayer.duration,
-        currentTime: staticPlayer.currentTime,
-        isLoaded: staticPlayer.duration > 0
-      });
+  const playAudioOnMobile = async (base64Audio: string) => {
+    try {
+      // Configure audio session first (crucial for iOS)
+      await configureAudioSession();
+    
+    // Remove data URI prefix for mobile file saving
+    const cleanBase64 = base64Audio.replace(/^data:audio\/wav;base64,/, '');
+    
+    // Save base64 audio to app documents directory (more reliable than cache)
+    const audioFileUri = `${FileSystem.documentDirectory}audio_${Date.now()}.wav`;
+    
+    console.log('🔊 Saving audio to file...');
+    await FileSystem.writeAsStringAsync(audioFileUri, cleanBase64, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
 
-      if (staticPlayer.duration === 0) {
-        throw new Error('Audio failed to load - duration is 0');
-      }
+    // Verify file was created
+    const fileInfo = await FileSystem.getInfoAsync(audioFileUri);
+    console.log('📁 File created:', fileInfo.exists, 'Size:', fileInfo.exists ? (fileInfo as any).size : 'N/A');
+    
+    if (!fileInfo.exists || (fileInfo.exists && (!('size' in fileInfo) || fileInfo.size < 1000))) {
+      throw new Error('Audio file was not created properly or is too small');
+    }
+    
+    console.log('🔊 Using static audio player (no recreation)...');
 
-      // Start playback with static player
-      console.log('▶️ Starting playback with static player...');
-      await staticPlayer.play();
+    // Use the static player - don't recreate it!
+    console.log('🎵 Loading audio into static player...');
+    
+    // Load the audio file into the existing player
+    await staticPlayer.replace({ uri: audioFileUri });
+    
+    // Wait for audio to load
+    console.log('⏳ Waiting for audio to load...');
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    // Wait for player to have valid duration
+    let attempts = 0;
+    while (staticPlayer.duration === 0 && attempts < 10) {
+      console.log(`⏳ Loading attempt ${attempts + 1}, duration: ${staticPlayer.duration}`);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      attempts++;
+    }
+
+    // Verify player is ready
+    console.log('🔍 Static player state before play:', {
+      duration: staticPlayer.duration,
+      currentTime: staticPlayer.currentTime,
+      isLoaded: staticPlayer.duration > 0
+    });
+
+    if (staticPlayer.duration === 0) {
+      throw new Error('Audio failed to load - duration is 0');
+    }
+
+    // Start playback with static player
+    console.log('▶️ Starting playback with static player...');
+    await staticPlayer.play();
       
       // Debug player state immediately after play()
       console.log('🔍 Player state right after play():', {
